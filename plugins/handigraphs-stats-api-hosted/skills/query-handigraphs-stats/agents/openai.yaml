@@ -1,4 +1,4 @@
 interface:
   display_name: "Query Handigraphs Stats (hosted)"
-  short_description: "Discover and query live MLB and NHL stats"
+  short_description: "Query MLB, NHL and available ATP/WTA Tennis stats"
   default_prompt: "Use $query-handigraphs-stats to compare today’s MLB starters using live Handigraphs data."

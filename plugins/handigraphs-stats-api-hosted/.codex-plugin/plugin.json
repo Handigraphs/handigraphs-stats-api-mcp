@@ -1,7 +1,7 @@
 {
   "name": "handigraphs-stats-api-hosted",
   "version": "0.3.0",
-  "description": "Hosted Handigraphs MCP server for live MLB and NHL statistics, filters and bounded research. Sign in with your Handigraphs account in the browser (OAuth); no API key or local setup.",
+  "description": "Hosted Handigraphs MCP server for MLB and NHL research and ATP/WTA Tennis stats when available. Sign in with your Handigraphs account in the browser (OAuth); no API key or local setup.",
   "author": {
     "name": "Handigraphs",
     "email": "support@handigraphs.com",
@@ -14,14 +14,15 @@
     "sports-analytics",
     "mlb",
     "nhl",
+    "tennis",
     "stats",
     "mcp"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Handigraphs (hosted)",
-    "shortDescription": "MLB and NHL stats with browser sign-in",
-    "longDescription": "Hosted Handigraphs MCP server for live MLB and NHL statistics, filters and bounded research. Sign in with your Handigraphs account in the browser (OAuth); no API key or local setup.",
+    "shortDescription": "MLB, NHL and available Tennis stats via OAuth",
+    "longDescription": "Hosted Handigraphs MCP server for MLB and NHL research and ATP/WTA Tennis stats when available. Sign in with your Handigraphs account in the browser (OAuth); no API key or local setup.",
     "developerName": "Handigraphs",
     "category": "Data",
     "capabilities": [

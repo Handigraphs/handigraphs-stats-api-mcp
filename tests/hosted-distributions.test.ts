@@ -22,7 +22,7 @@ test('hosted plugin has distinct IDs, discovery-only HTTP configuration and avai
   });
   assert.deepEqual(value.claudeMarketplace.plugins[0], {
     name: 'handigraphs-stats-api', source: './plugins/handigraphs-stats-api',
-    description: 'Discover MLB and NHL statistics, run filters, and save bounded research through a local MCP server.',
+    description: 'Discover MLB, NHL and available ATP/WTA Tennis stats. Run MLB and NHL filters and save bounded research through a local MCP server.',
     version: '0.3.0', author: { name: 'Handigraphs' },
   });
 });
@@ -60,6 +60,8 @@ test('transport-specific skills preserve the exact common business workflow and 
     assert.match(skill.hosted, /Do not fall back to an API key/);
     assert.match(skill.local, /setup-handigraphs-stats-api/);
   }
+  const stats = businessWorkflow(skills['query-handigraphs-stats'].hosted);
+  for (const field of ['tour=atp', 'tour=wta', 'date=YYYY-MM-DD', 'resource=matchups']) assert.ok(stats.includes(field));
   const research = businessWorkflow(skills['research-handigraphs-filters'].hosted);
   for (const rule of [/Research alone does\s+not authorize saving/, /explicit user confirmation before replacing/,
     /at most five attempted submissions/, /not rotate keys, grants/, /operation_id/, /identical\s+request/,
@@ -71,10 +73,10 @@ test('local secret configuration, masked setup and Desktop extension snapshots r
   const hashes: Record<string, string> = {
     'plugins/handigraphs-stats-api/.mcp.json': '7cacb694181825399b58c9a154a16b81889f393c3b987e9906a7864eb6d556c0',
     'plugins/handigraphs-stats-api/mcp.claude.json': 'd554dc2ff9922956a32fa8e053797ae77abf58ac374c2a82766ad7334750dbc4',
-    'plugins/handigraphs-stats-api/.codex-plugin/plugin.json': 'edc82143a3c56c6febcb289f8ea9a2ecbb7944b0338f61db18d634eebf4eba3f',
-    'plugins/handigraphs-stats-api/.claude-plugin/plugin.json': '7ed7ac7099a2ebb200d76d98b553d854fbd24258fefccc272960e8fa5d1b2d71',
-    // Intentional tool-description refresh; secret configuration is unchanged.
-    'mcpb/manifest.json': '24f301a2fb53ea5d063ef459d90691be06350447852a86e4c91a0ff7c174ffb0',
+    'plugins/handigraphs-stats-api/.codex-plugin/plugin.json': '924b27ed07c65c022a10d7a6f0078b942c1e7984a67dec4aabf75d90608f0263',
+    'plugins/handigraphs-stats-api/.claude-plugin/plugin.json': 'cf6fb36429ec22d796bcad92e91f6dd2ec9833516cb2d89b4c0702a172963933',
+    // Tennis descriptions and keywords changed. Secret configuration is unchanged.
+    'mcpb/manifest.json': '986fe8c9c1190ecfe8e769ae6b9cd55f0fd84144a322944e8c95c4c349fb8ae6',
     'plugins/handigraphs-stats-api/skills/setup-handigraphs-stats-api/SKILL.md': 'a244cb7ee29d4b6c1ecba883eb7e887c8be5dd584b6a8bd80dfa0f7af253dfa9',
     'plugins/handigraphs-stats-api/scripts/configure-macos.mjs': '29e8591b97bf346279fee0804d2f81fd72adaf97f2db14f7876eee4bf171262e',
     'plugins/handigraphs-stats-api/scripts/configure-windows.ps1': '7d0af7e5a94a76f0b5a9ec068c443f3b6556f2397e7dfb1a8ac8894ef18f9298',

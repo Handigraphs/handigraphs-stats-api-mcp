@@ -16,6 +16,8 @@ export interface QueryInput {
   opponent?: string;
   entity_id?: string;
   day?: string;
+  tour?: "atp" | "wta";
+  date?: string;
   page_size?: number;
   cursor?: string;
   stat_format?: "standard" | "compact" | "rich";
@@ -100,6 +102,10 @@ async function validateOnce(discovery: DiscoveryClient, input: QueryInput, force
   requireSupported(resource, "opponent", input.opponent !== undefined);
   requireSupported(resource, "entity_id", input.entity_id !== undefined);
   requireSupported(resource, "day", input.day !== undefined);
+  requireSupported(resource, "tour", input.tour !== undefined);
+  requireSupported(resource, "date", input.date !== undefined);
+  validateDiscoveredOption(splitsDocument, "tour", input.tour);
+  if (input.sport === "tennis") validateDiscoveredOption(splitsDocument, "day", input.day);
   requireSupported(resource, "season", input.season !== undefined);
   if (input.sport === "nhl" && input.season !== undefined && (
     !/^[0-9]{8}$/.test(input.season)
@@ -126,7 +132,7 @@ async function validateOnce(discovery: DiscoveryClient, input: QueryInput, force
   if (input.metrics?.length) params.set("metrics", input.metrics.join(","));
   for (const filter of input.filters ?? []) params.append("filter", `${filter.metric}:${filter.operator}:${filter.value}`);
   if (input.sort) params.set("sort", input.sort);
-  for (const key of ["team", "opponent", "entity_id", "day", "season", "cursor", "category", "duration", "location", "matchup_market", "matchup_window"] as const) {
+  for (const key of ["team", "opponent", "entity_id", "day", "tour", "date", "season", "cursor", "category", "duration", "location", "matchup_market", "matchup_window"] as const) {
     const value = input[key];
     if (value !== undefined) params.set(key, value);
   }
@@ -137,6 +143,9 @@ async function validateOnce(discovery: DiscoveryClient, input: QueryInput, force
 }
 
 export async function validateAndBuildQuery(discovery: DiscoveryClient, input: QueryInput): Promise<ValidatedQuery> {
+  if (input.date !== undefined && input.day !== undefined) {
+    throw new ToolInputError("Choose either day or date for a Tennis matchup.");
+  }
   if (input.metrics) {
     if (input.metrics.length === 0) throw new ToolInputError("metrics must contain at least one metric when supplied.");
     if (new Set(input.metrics).size !== input.metrics.length) throw new ToolInputError("metrics must not contain duplicates.");

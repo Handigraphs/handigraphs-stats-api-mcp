@@ -11,6 +11,7 @@ import { loadHostedConfig, requestConfig } from "../src/hosted-config.js";
 import { serviceAuthorization } from "../src/hosted-auth.js";
 import { createServer } from "../src/server.js";
 import { agentDescriptor, startMockApi, type MockApi } from "./mock-api.js";
+import { checkTennisQueries, tennisFixture } from "./tennis.js";
 
 const SUBJECT_A = "a".repeat(43), SUBJECT_B = "b".repeat(43);
 const SERVICE_SECRET = "synthetic-independent-hosted-test-service-secret";
@@ -129,6 +130,19 @@ test("public metadata is exact while initialize, list, call and unsupported meth
   for (const method of ["initialize", "tools/list", "tools/call"]) {
     const result = await post(host.url, { ...INIT, method }, { Authorization: "Bearer " + "x".repeat(43) });
     assert.equal(result.status, 401); assert.match(result.headers.get("www-authenticate") ?? "", /invalid_token/);
+  }
+});
+
+test("hosted Tennis queries use only the exchanged credential for protected data", async (t) => {
+  const issuer = await mockIssuer(tennisFixture);
+  t.after(() => issuer.api.close());
+  const host = await gateway(issuer.api);
+  t.after(() => host.shutdown());
+  const { client } = await connected(host.url, SUBJECT_B);
+  t.after(() => client.close());
+  await checkTennisQueries(client, issuer.api);
+  for (const req of issuer.api.requests.filter(r => r.path.startsWith("/api/") && r.authorization)) {
+    assert.ok(issuer.exchanges.some(item => req.authorization === "Bearer " + item.delegated));
   }
 });
 
