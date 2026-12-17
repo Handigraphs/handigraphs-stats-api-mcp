@@ -5,6 +5,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Config } from "../src/config.js";
 import { createServer } from "../src/server.js";
 import { startMockApi } from "./mock-api.js";
+import { tennisFixture } from "./tennis.js";
 
 const agentNames = ["describe_filter_capabilities", "list_saved_filters", "get_saved_filter", "validate_filter", "run_filter", "list_saved_research", "get_saved_research", "list_gamecenter_games", "get_gamecenter_packet"];
 const actionNames = ["save_filter", "update_saved_filter", "update_saved_research", "start_filter_research", "list_filter_research", "get_filter_research", "cancel_filter_research"];
@@ -42,6 +43,26 @@ test("legacy stats tools remain usable on an old server and preserve compact unc
   assert.equal(dataRequests.every((item) => item.authorization === "Bearer hg_test_never_log"), true);
   assert.equal(api.requests.filter((item) => !item.path.startsWith("/api/v1/mlb/batters?")).every((item) => item.authorization === undefined), true);
   assert.equal(second.isError, undefined);
+});
+
+test("Tennis requires an advertised sport and honors narrower tour availability", async (t) => {
+  for (const enabled of [false, true]) {
+    const api = await startMockApi(enabled ? (req, res) => {
+      if (!req.url?.startsWith("/api/v1/tennis/splits")) return tennisFixture(req, res);
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ splits: [{ id: "season" }], filters: { tour: ["atp"] } }));
+      return true;
+    } : undefined);
+    t.after(() => api.close());
+    const connection = await connectedClient(api.baseUrl);
+    t.after(() => connection.close());
+    const result = await connection.client.callTool({
+      name: "query_stats", arguments: { sport: "tennis", resource: "players", tour: "wta" },
+    });
+    assert.equal(result.isError, true);
+    assert.match(JSON.stringify(result), enabled ? /Unknown tour/ : /Unknown sport/);
+    assert.ok(api.requests.every(req => !req.authorization));
+  }
 });
 
 test("configured Codex mode keeps query tools and adds secure key rotation", async (t) => {

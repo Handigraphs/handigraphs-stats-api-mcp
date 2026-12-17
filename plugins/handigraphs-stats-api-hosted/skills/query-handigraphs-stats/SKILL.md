@@ -1,6 +1,6 @@
 ---
 name: query-handigraphs-stats
-description: Use the Handigraphs Stats API MCP tools for player statistics and NHL prop research, including tonight's shots-on-goal candidates, matchup ranks, recent game logs, exact-line hit rates and sportsbook quotes. Also use for metric/split discovery, filtered rankings and sample interpretation.
+description: Use the Handigraphs Stats API MCP tools for ATP and WTA Tennis stats and matchups, MLB player statistics and NHL prop research, including tonight's shots-on-goal candidates, matchup ranks, recent game logs, exact-line hit rates and sportsbook quotes. Also use for metric/split discovery, filtered rankings and sample interpretation.
 ---
 
 # Query Handigraphs Stats
@@ -75,6 +75,25 @@ and goalie saves follow the same shortlist workflow.
    an explicit historical filter test or save request.
 
 ## Shared business workflow
+
+For Tennis singles, check `list_resources` for `tennis`, then use
+`describe_resource` for `players` or `matchups`. If Tennis is absent, report
+it as unavailable on this connection. If the client lacks an advertised
+selector, refresh the same connection before trying a filtered query.
+Never drop the requested tour or date to make a query run.
+
+- For ATP hard-court rankings, use `query_stats` with `sport=tennis`,
+  `resource=players`, `tour=atp`, `split=52w_hard`, metrics `matches_played`
+  and `hold_plus_break_pct`, and `sort=-hold_plus_break_pct`. Use `tour=wta`
+  for WTA. Omit the tour only for a combined list. Show the sample size.
+- For WTA matchups use `resource=matchups`, `tour=wta` and either `day=today`
+  or `day=tomorrow` in Eastern time. For a dated slate, replace `day` with
+  `date=YYYY-MM-DD`. The API accepts 2025-01-01 through seven days ahead.
+  Compare `hold_minus_opp_break` and `dominance_edge` using a discovered split.
+  Keep all selectors unchanged on cursor pages.
+- Historical matchups show pre-match stats. Leave missing prices unknown,
+  preserve empty slates and distinguish stored moneylines from forecasts.
+  Use the stats tools for Tennis. Angles testing and tracking are unavailable.
 
 For broad NHL slate requests, inspect `slate_brief` in fresh resource discovery.
 When enabled, start `get_slate_brief` with an explicit Eastern date and sport `nhl`.

@@ -4,6 +4,24 @@ import test from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { startMockApi, startAgentMockApi, startActionMockApi, MOCK_JOB_ID } from "./mock-api.js";
+import { checkTennisQueries, tennisFixture } from "./tennis.js";
+
+test("stdio Tennis queries respect discovery, tour, calendar dates and cursor scope", async (t) => {
+  const api = await startMockApi(tennisFixture);
+  t.after(() => api.close());
+  const transport = new StdioClientTransport({
+    command: process.execPath, args: [resolve(".test-dist/src/index.js")],
+    env: { HANDIGRAPHS_API_KEY: "hg_test_stdio", HANDIGRAPHS_API_BASE_URL: api.baseUrl }, stderr: "pipe",
+  });
+  let diagnostics = "";
+  transport.stderr?.on("data", chunk => { diagnostics += String(chunk); });
+  const client = new Client({ name: "stdio-tennis", version: "1" });
+  t.after(() => client.close());
+  await client.connect(transport);
+  await checkTennisQueries(client, api);
+  assert.equal(diagnostics.includes("hg_test_stdio"), false);
+  assert.ok(api.requests.every(req => !req.authorization || req.authorization === "Bearer hg_test_stdio"));
+});
 
 test("official MCP client communicates with the built server over stdio", async (t) => {
   const path = "/api/v1/nhl/goalie-status";

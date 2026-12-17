@@ -1,7 +1,7 @@
 {
   "name": "@handigraphs/stats-api-mcp",
   "version": "0.3.0",
-  "description": "Discover MLB and NHL statistics, run filters, and save bounded research through a local MCP server.",
+  "description": "Discover MLB, NHL and available ATP/WTA Tennis stats. Run MLB and NHL filters and save bounded research through a local MCP server.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -17,6 +17,7 @@
     "model-context-protocol",
     "mlb",
     "nhl",
+    "tennis",
     "sports-analytics"
   ],
   "publishConfig": {
@@ -47,6 +48,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "test": "npm run build:test && node --test .test-dist/tests/*.test.js",
     "audit:live:sandbox": "npm run build && node scripts/audit-live-sandbox.mjs",
+    "audit:discovery:sandbox": "npm run build && node scripts/audit-live-sandbox.mjs --discovery-only",
+    "audit:tennis:sandbox": "npm run build && node scripts/audit-live-sandbox.mjs --tennis-only",
     "distributions:check": "node scripts/check-distributions.mjs",
     "mcpb:validate": "mcpb validate mcpb/manifest.json",
     "mcpb:pack": "npm run build && node scripts/build-mcpb.mjs",

@@ -175,13 +175,31 @@ The Codex plugin never accepts the key as a skill or MCP tool argument. Its plat
 
 ## Query model
 
-`query_stats` accepts `sport`, `resource`, and these optional fields: `split`, `season`, `metrics`, up to five numeric `filters`, `sort`, `team`, `opponent`, `entity_id`, `day`, `page_size`, `cursor`, `stat_format`, `meta`, `category`, `duration`, and `location`. Resource discovery determines which optional fields are supported. `stat_format` and `meta` default to `compact`.
+`query_stats` accepts `sport`, `resource`, and these optional fields: `split`, `season`, `metrics`, up to five numeric `filters`, `sort`, `team`, `opponent`, `entity_id`, `day`, `tour`, `date`, `page_size`, `cursor`, `stat_format`, `meta`, `category`, `duration`, and `location`. Resource discovery determines which optional fields are supported. `stat_format` and `meta` default to `compact`.
 
 For NHL, use `"season": "20262027"` to request 2026-27 statistics after live discovery advertises `season`. Omit it to retain the API's dashboard default, which may use the completed prior season during early-season mode. The current slate and split semantics stay unchanged; absent statistics remain empty or null. Continue pagination with the same season and all other filters. Older APIs that do not advertise `season` reject this option before any protected data request. This requires the matching REST season-selector change; merging this client alone does not expose new data.
 
 Filter objects use `{ "metric": "k_pct", "operator": "gte", "value": 0.20 }`. Operators are `eq`, `ne`, `gt`, `gte`, `lt`, and `lte`. Values must be finite and use the canonical unit returned by discovery; proportions use `0.20` for 20%.
 
 For sorting, pass a bare metric such as `sog_per_game` for ascending order or prefix it with `-`, as in `-sog_per_game` for descending order.
+
+### Tennis singles
+
+When `list_resources` includes `tennis`, use `describe_resource` on `players` or `matchups` to check the available splits, metrics and filters. Both transports share the same `query_stats` inputs. Omit `tour` for both tours. For example, these arguments rank ATP players by hard-court hold plus break percentage over 52 weeks and include their sample size.
+
+```json
+{"sport":"tennis","resource":"players","tour":"atp","split":"52w_hard","metrics":["matches_played","hold_plus_break_pct"],"sort":"-hold_plus_break_pct","page_size":10}
+```
+
+For a WTA slate, choose `day` (`today` or `tomorrow`, Eastern) or a calendar `date` from 2025-01-01 through seven days ahead. This example retrieves pre-match statistics for a past slate.
+
+```json
+{"sport":"tennis","resource":"matchups","tour":"wta","date":"2026-01-18","split":"52w_hard","metrics":["hold_minus_opp_break","dominance_edge"]}
+```
+
+Keep the same selectors when adding a cursor. Empty slates and unavailable prices stay empty or null. Tennis supports statistical queries only. If the API advertises these filters but your client lacks them, check for the updated adapter and refresh the same connection.
+
+### Gamecenter and other research tools
 
 For Gamecenter, discover the stored game ID with `list_gamecenter_games`. Packet selectors are `summary`, `context`, `availability`, `analysis`, and `evidence`. For props or market reviews, request `analysis` and read those fields inside it when available. Retrieve the needed cited facts separately with `sections: ["evidence"]` and `evidence_ids`.
 
@@ -232,13 +250,15 @@ npm run distributions:check
 npm run mcpb:check
 ```
 
+Run `npm run audit:discovery:sandbox` to verify the public sandbox catalog and Tennis selectors through the official MCP stdio client. This mode makes zero protected reads and ignores any configured key.
+
 Maintainers can run the sandbox-only live launch audit with a temporary `hg_test_` key held only in `HANDIGRAPHS_API_KEY`:
 
 ```bash
 npm run audit:live:sandbox
 ```
 
-The audit uses the official MCP client over stdio, discovers both sports, describes and queries all nine resources with compact/default metadata, and verifies cursor pagination without printing response rows or the key.
+Run `npm run audit:tennis:sandbox` with a temporary sandbox key to limit the audit to four filtered queries. The full authenticated audit also checks all eleven sandbox resources and cursor pagination. It requires populated ATP and WTA player samples and pre-match rows on 2026-01-18, and checks that historical moneylines are null. The report omits response rows and credentials. Hosted OAuth verification is separate.
 
 `npm run audit:agent:sandbox` checks agent capabilities and owned lists read-only by default, using a temporary sandbox key. Neither audit permits a production target.
 

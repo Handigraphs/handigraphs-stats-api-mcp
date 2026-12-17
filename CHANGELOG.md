@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add discovery-gated ATP and WTA selectors and dated Tennis matchups to `query_stats` on both transports. Extend the sandbox audit with public discovery and filtered Tennis checks.
+
 - Negotiate advertised compact_v3 slate pages with context/pregame controls, frozen
   bounded snapshots, candidate report-match/freshness and shared relationship IDs.
   Preserve v1/v2 compatibility, current ranking/gates and one protected GET/call.

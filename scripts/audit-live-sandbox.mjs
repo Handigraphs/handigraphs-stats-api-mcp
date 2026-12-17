@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
@@ -9,6 +10,7 @@ const SANDBOX_BASE_URL = "https://handigraphs-sandbox-web-49829810d1bb.herokuapp
 const EXPECTED_RESOURCES = {
   mlb: ["batters", "starters", "teams", "bullpens", "relievers"],
   nhl: ["goalies", "skaters", "teams", "teams_by_position"],
+  tennis: ["players", "matchups"],
 };
 
 function record(value, label) {
@@ -27,9 +29,10 @@ function resourceIds(resources) {
 
 function toolResponse(result, label, apiKey) {
   if (result.isError) {
-    const detail = JSON.stringify(result).split(apiKey).join("[REDACTED]");
-    throw new Error(`${label} returned an MCP error: ${detail}`);
+    const status = result.structuredContent?.error?.status;
+    throw new Error(`${label} returned an MCP error (${Number.isInteger(status) ? status : "unknown status"})`);
   }
+  assert.ok(!JSON.stringify(result).includes(apiKey), "MCP tool exposed a credential");
   const structured = record(result.structuredContent, `${label}.structuredContent`);
   return record(structured.response, `${label}.structuredContent.response`);
 }
@@ -62,9 +65,45 @@ function validateCompactPayload(payload, sport, resource, availableMetrics) {
   return { data, meta, pagination, metricKeys };
 }
 
+// Four bounded, read-only samples against the fixed sandbox fixtures. Return counts only.
+export async function auditTennisReads(client, apiKey) {
+  const counts = {};
+  for (const resource of EXPECTED_RESOURCES.tennis) {
+    const date = resource === "matchups" ? "2026-01-18" : undefined;
+    const metrics = date ? ["hold_pct", "best_moneyline_american"] : ["hold_pct"];
+    const available = Object.fromEntries(metrics.map(key => [key, true]));
+    for (const tour of ["atp", "wta"]) {
+      const label = "tennis." + resource + "." + tour;
+      const result = await client.callTool({ name: "query_stats", arguments: {
+        sport: "tennis", resource, tour, ...(date ? { date } : {}), split: "52w_hard", metrics, page_size: 2,
+      } });
+      const response = toolResponse(result, label, apiKey);
+      const { data, meta, metricKeys } = validateCompactPayload(response, "tennis", resource, available);
+      assert.ok(data.length > 0 && data.length <= 2, "Expected a populated sample for " + label);
+      assert.deepEqual(metricKeys, metrics);
+      assert.equal(meta.context.tour, tour);
+      assert.equal(meta.context.split, "52w_hard");
+      for (const row of data) {
+        assert.equal(row.entity.attributes.tour, tour);
+        if (date) {
+          assert.equal(row.context.date, date);
+          assert.equal(row.context.slate_date, date);
+          assert.equal(row.stats.best_moneyline_american, null);
+        }
+      }
+      counts[label] = data.length;
+    }
+  }
+  return counts;
+}
+
 async function main() {
-  const apiKey = process.env.HANDIGRAPHS_API_KEY?.trim() ?? "";
-  assert.match(apiKey, /^hg_test_[A-Za-z0-9_-]+$/, "HANDIGRAPHS_API_KEY must be a temporary sandbox hg_test_ key");
+  const args = process.argv.slice(2);
+  assert.ok(!args.length || (args.length === 1 && ["--discovery-only", "--tennis-only"].includes(args[0])), "Unexpected audit arguments");
+  const discoveryOnly = args[0] === "--discovery-only";
+  // A noncredential placeholder prevents local keychain lookup in the stdio child.
+  const apiKey = discoveryOnly ? "public-discovery-only" : process.env.HANDIGRAPHS_API_KEY?.trim() ?? "";
+  if (!discoveryOnly) assert.ok(/^hg_test_[A-Za-z0-9_-]+$/.test(apiKey), "HANDIGRAPHS_API_KEY must be a temporary sandbox hg_test_ key");
   const explicitBaseUrl = process.env.HANDIGRAPHS_API_BASE_URL?.replace(/\/+$/, "");
   assert.ok(!explicitBaseUrl || explicitBaseUrl === SANDBOX_BASE_URL, "live launch audit refuses non-sandbox HANDIGRAPHS_API_BASE_URL");
 
@@ -90,9 +129,19 @@ async function main() {
     await client.connect(transport);
     connected = true;
     assert.equal(client.getServerVersion()?.version, packageManifest.version, "MCP handshake version does not match package.json");
-    const toolNames = (await client.listTools()).tools.map((tool) => tool.name);
+    const tools = (await client.listTools()).tools;
+    const toolNames = tools.map((tool) => tool.name);
+    const fields = tools.find(tool => tool.name === "query_stats")?.inputSchema.properties;
+    assert.ok(fields?.tour && fields.date, "Missing Tennis query selectors");
     for (const name of ["list_resources", "describe_resource", "query_stats"]) {
       assert.ok(toolNames.includes(name), `Missing original stats tool: ${name}`);
+    }
+
+    if (args[0] === "--tennis-only") {
+      const samples = await auditTennisReads(client, apiKey);
+      assert.ok(!childStderr.includes(apiKey), "MCP child stderr exposed a credential");
+      process.stdout.write(JSON.stringify({ passed: true, mode: "tennis-only", samples }) + "\n");
+      return;
     }
 
     const allResources = toolResponse(
@@ -115,7 +164,7 @@ async function main() {
 
       for (const resource of expected) {
         const description = toolResponse(
-          await client.callTool({ name: "describe_resource", arguments: { sport, resource } }),
+          await client.callTool({ name: "describe_resource", arguments: { sport, resource, detail: "full" } }),
           `describe_resource(${sport}.${resource})`,
           apiKey,
         );
@@ -127,6 +176,26 @@ async function main() {
         assert.ok(defaultMetrics.length > 0, `${sport}.${resource} has no advertised default metrics`);
         const splitsDocument = record(description.splits, `${sport}.${resource}.splits`);
         assert.ok(array(splitsDocument.splits, `${sport}.${resource}.splits.splits`).length > 0, `${sport}.${resource} has no advertised splits`);
+
+        if (sport === "tennis") {
+          const compact = await client.callTool({ name: "describe_resource", arguments: { sport, resource } });
+          assert.ok(!compact.isError && compact.content.length === 1, "Expected compact Tennis discovery");
+          const descriptor = JSON.parse(compact.content[0].text);
+          assert.equal(descriptor.mcp.tool_catalog_revision, "tennis-query-v1");
+          assert.equal(descriptor.detail, "compact");
+          assert.ok(description.resource.filters.includes("tour"));
+          assert.deepEqual(splitsDocument.filters.tour, ["atp", "wta"]);
+          assert.ok(splitsDocument.splits.some(split => split.id === "52w_hard"));
+          if (resource === "matchups") {
+            assert.ok(description.resource.filters.includes("date"));
+            assert.equal(splitsDocument.filters.date, "YYYY-MM-DD");
+            assert.deepEqual(splitsDocument.filters.day, ["today", "tomorrow"]);
+          }
+        }
+        if (discoveryOnly) {
+          summaries.push({ sport, resource, metrics: Object.keys(metricDefinitions).length, splits: splitsDocument.splits.length });
+          continue;
+        }
 
         const result = await client.callTool({ name: "query_stats", arguments: { sport, resource } });
         const response = toolResponse(result, `query_stats(${sport}.${resource})`, apiKey);
@@ -145,6 +214,15 @@ async function main() {
       }
     }
 
+    if (discoveryOnly) {
+      process.stdout.write(JSON.stringify({
+        passed: true, mode: "discovery-only", protected_reads: 0, resources: summaries,
+        catalog: allResources.mcp.tool_catalog_revision,
+      }, null, 2) + "\n");
+      return;
+    }
+
+    const tennisSamples = await auditTennisReads(client, apiKey);
     let paginationSummary;
     for (const [sport, resources] of Object.entries(EXPECTED_RESOURCES)) {
       for (const resource of resources) {
@@ -182,6 +260,7 @@ async function main() {
       server_version: client.getServerVersion()?.version,
       tools: ["list_resources", "describe_resource", "query_stats"],
       resources: summaries,
+      tennis_samples: tennisSamples,
       pagination: paginationSummary,
       child_stderr_bytes: Buffer.byteLength(childStderr),
       key_redacted: true,
@@ -191,9 +270,10 @@ async function main() {
   }
 }
 
-main().catch((error) => {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((error) => {
   const key = process.env.HANDIGRAPHS_API_KEY?.trim() ?? "";
-  const safe = (error instanceof Error ? `${error.name}: ${error.message}` : String(error)).split(key).join("[REDACTED]");
+  const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  const safe = key ? message.split(key).join("[REDACTED]") : message;
   process.stderr.write(`Stats API MCP sandbox live audit failed: ${safe}\n`);
   process.exitCode = 1;
 });

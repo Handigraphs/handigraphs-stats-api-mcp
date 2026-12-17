@@ -133,6 +133,8 @@ async function main() {
   stage = 'fresh_client_catalog';
   const client = await connect(provider);
   const catalog = (await client.listTools()).tools;
+  const statsFields = catalog.find(tool => tool.name === 'query_stats')?.inputSchema.properties;
+  check(statsFields?.tour && statsFields.date);
   const briefTool = catalog.find(tool => tool.name === 'get_slate_brief');
   const evidenceTool = catalog.find(tool => tool.name === 'get_player_prop_evidence');
   check(briefTool && evidenceTool && evidenceTool.inputSchema.properties.sections.items.type === 'string');
@@ -177,9 +179,9 @@ async function main() {
   }
   const descriptor = unpack(await client.callTool({ name: 'describe_resource', arguments: { sport: 'nhl', resource: 'skaters' } }));
   check(descriptor.prop_evidence.sections.includes('matchup') && descriptor.prop_evidence.sections.includes('opponent_recent'));
-  const expectedContract = process.env.HANDIGRAPHS_EXPECTED_API_CONTRACT ?? '1.27.0';
+  const expectedContract = process.env.HANDIGRAPHS_EXPECTED_API_CONTRACT ?? '1.28.2';
   check(/^\d+\.\d+\.\d+$/.test(expectedContract));
-  check(descriptor.mcp.tool_catalog_revision === 'nhl-availability-caps-v1' && descriptor.mcp.api_contract_version === expectedContract);
+  check(descriptor.mcp.tool_catalog_revision === 'tennis-query-v1' && descriptor.mcp.api_contract_version === expectedContract);
   check(descriptor.slate_brief.formats.includes('compact_v4'));
   check(descriptor.mcp.prop_evidence_tool && descriptor.mcp.slate_brief_tool);
   check(descriptor.mcp.invocable_prop_evidence_sections.length === 5);
