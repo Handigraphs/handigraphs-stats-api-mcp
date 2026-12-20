@@ -64,6 +64,8 @@ at the same book, report both +140 to +105 and +125 to +105. The historical
 counts stay the same because the line did not change. A price at a different
 book cannot establish movement. Include the evidence, strongest counterargument,
 unknowns and returned website link. Keep saving and removal on the website.
+Keep links private. Sign in to Handigraphs first. If asked to sign in, reopen
+the original link afterward to return to the exact idea.
 
 ## Hosted connection (recommended)
 

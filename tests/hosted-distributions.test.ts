@@ -76,7 +76,7 @@ test('local secret configuration, masked setup and Desktop extension snapshots r
     'plugins/handigraphs-stats-api/.codex-plugin/plugin.json': '924b27ed07c65c022a10d7a6f0078b942c1e7984a67dec4aabf75d90608f0263',
     'plugins/handigraphs-stats-api/.claude-plugin/plugin.json': 'cf6fb36429ec22d796bcad92e91f6dd2ec9833516cb2d89b4c0702a172963933',
     // Recheck tools were added. Secret configuration is unchanged.
-    'mcpb/manifest.json': '61dccc33adb08057851a310db7a94646e3cfd8ccb3a5b41dd39d33b394e50c05',
+    'mcpb/manifest.json': '22a7cb3c7f3f66a62a6726cfb4bbb0a59d4a1a7f340afea55fff7152fc4eaf3e',
     'plugins/handigraphs-stats-api/skills/setup-handigraphs-stats-api/SKILL.md': 'a244cb7ee29d4b6c1ecba883eb7e887c8be5dd584b6a8bd80dfa0f7af253dfa9',
     'plugins/handigraphs-stats-api/scripts/configure-macos.mjs': '29e8591b97bf346279fee0804d2f81fd72adaf97f2db14f7876eee4bf171262e',
     'plugins/handigraphs-stats-api/scripts/configure-windows.ps1': '7d0af7e5a94a76f0b5a9ec068c443f3b6556f2397e7dfb1a8ac8894ef18f9298',

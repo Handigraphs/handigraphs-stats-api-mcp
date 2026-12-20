@@ -11,7 +11,7 @@ export const operations = {
   recheck_publication_read: { method: "GET", path: root + "/publication" },
 };
 export const id = "c0ae715f-e446-4f0f-91cb-5bbab1aac272";
-export const selector = { slate_date: "2026-12-20", candidate_id: "Under+2.5 & /?=#", revision: "a".repeat(64) };
+export const selector = { slate_date: "2026-12-20", candidate_id: "Under+2.5 & /?=# *~%", revision: "a".repeat(64) };
 const { slate_date, candidate_id, revision } = selector;
 const entry = { candidate_id, revision, player_id: "123", player_name: "Sam Rivers", matchup: "SEA @ COL",
   side: "under", published_at: slate_date + "T13:00:00Z" };
@@ -31,12 +31,12 @@ const packet = { ...summary, latest, state: "upcoming", quote_status: "available
   question: "Sam Rivers under 2.5 shots on December 20?", sample: [{ date: "2026-12-18", game_id: "10", value: 2 }],
   evidence: ["Fewer attempts."], counterargument: "More power-play minutes.", unknowns: ["Line assignment."],
   comparisons: { since_save: comparable, since_publication: comparable } };
-const link = "/home#" + new URLSearchParams({ shot: slate_date, candidate_id, revision });
+const link = "/home#shot=2026-12-20&candidate_id=Under%2B2.5+%26+%2F%3F%3D%23+%2A~%25&revision=" + revision;
 const cursor = "page+two&limit=100";
 const missing = { status: "missing_quote" };
 
 export function shotFixture() {
-  const state = { removed: false, denied: false, blocked: false, detail: { ...packet } as Record<string, unknown> };
+  const state = { publicationLink: link, removed: false, denied: false, blocked: false, detail: { ...packet } as Record<string, unknown> };
   function respond(req: IncomingMessage, res: ServerResponse) {
     const { pathname, searchParams } = new URL(req.url!, "http://localhost");
     const send = (data: unknown, status = 200) => {
@@ -55,13 +55,17 @@ export function shotFixture() {
     if (pathname === root + "/saves/" + id && !state.removed) return send(state.detail);
     if (pathname === root + "/publications") return send({ slate_date, items: [entry] });
     if (pathname === root + "/publication") return send({ ...packet, id: null, saved: null, saved_at: null, revision,
-      website_url: link, latest: null, quote_status: "missing_quote", comparisons: { since_publication: missing } });
+      website_url: state.publicationLink, latest: null, quote_status: "missing_quote", comparisons: { since_publication: missing } });
     return send({ code: "not_found" }, 404);
   }
   return { state, respond };
 }
 
 export async function checkShotReads(client: Client, api: MockApi, state: ReturnType<typeof shotFixture>["state"]) {
+  const tools = (await client.listTools()).tools;
+  for (const name of ["list_saved_shots", "get_saved_shot", "get_published_shot"]) {
+    assert.match(tools.find(tool => tool.name === name)?.description ?? "", /Keep links private.*Sign in.*reopen the original link/);
+  }
   const origin = new URL(api.baseUrl).origin;
   const details = { name: "get_saved_shot", arguments: { save_id: id } };
   const read = async (name: string, args: Record<string, unknown>, expected: unknown) => {

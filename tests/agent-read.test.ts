@@ -137,6 +137,7 @@ test("shot reads reject missing or redirected operations and invalid selectors b
     ["list_saved_shots", { cursor: "x".repeat(2049) }], ["list_saved_shots", { page_size: 51 }],
     ["list_published_shots", { slate_date: "2026-02-29" }], ["get_published_shot", { ...shotSelector, revision: "x" }],
     ["get_published_shot", { ...shotSelector, candidate_id: "abc\nxyz" }],
+    ["list_published_shots", { slate_date: "0000-01-01" }],
     ["get_published_shot", { ...shotSelector, candidate_id: "   " }],
     ["get_published_shot", { ...shotSelector, candidate_id: "x".repeat(257) }],
   ] as const) assert.equal((await connection.client.callTool({ name, arguments: args })).isError, true);
@@ -153,8 +154,19 @@ test("recheck refuses mismatched identity, stale revision, unsafe links, cross-b
     assert.equal(mismatch.isError, true);
     assert.match(JSON.stringify(mismatch), /invalid_recheck_response/);
   }
+  const link = shots.state.publicationLink;
+  for (const bad of ["https://example.org" + link, "/" + link, link + "&revision=" + shotSelector.revision,
+    link.replace("#shot=", "?shot="), link.replace("%25", "%"), link.replace("%2B", "+"),
+    link.replace("2026-12-20", "2026-12-21"), link.replace(shotSelector.revision, "b".repeat(64))]) {
+    shots.state.publicationLink = bad;
+    const result = await get("get_published_shot", shotSelector);
+    assert.equal(result.isError, true);
+    assert.match(JSON.stringify(result), /invalid_recheck_response/);
+    assert.doesNotMatch(JSON.stringify(result), /Sam Rivers|example.org/);
+  }
   const original = shots.state.detail;
-  for (const patch of [{ website_url: "https://example.org" }, { id: shotId.toUpperCase() }, { save_request: {} },
+  for (const patch of [{ website_url: "https://example.org" }, { website_url: "/home#recheck=" + shotId + "&extra=x" },
+    { website_url: "/home?recheck=" + shotId }, { id: shotId.toUpperCase() }, { save_request: {} },
     { saved: { ...original.saved as object, book: "FD" } }, { saved: { ...original.saved as object, price_american: null } },
     { comparisons: { since_publication: { status: "different_book", price_changed: true }, since_save: { status: "missing_quote" } } },
     { unknowns: ["x".repeat(128 * 1024)] }]) {
