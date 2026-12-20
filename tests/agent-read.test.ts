@@ -3,6 +3,7 @@ import test from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createServer } from "../src/server.js";
+import { id as shotId, operations as shotOperations, selector as shotSelector, shotFixture } from "./recheck.js";
 import { agentDescriptor, startAgentMockApi } from "./mock-api.js";
 
 async function connect(baseUrl: string) {
@@ -55,13 +56,13 @@ test('fresh client gets independent priced Gamecenter watches with one protected
   }
 });
 
-test("official client exposes nine focused read tools and preserves native rules and response context", async (t) => {
+test("official client exposes thirteen focused read tools and preserves native rules and response context", async (t) => {
   const api = await startAgentMockApi(); t.after(() => api.close());
   const connection = await connect(api.baseUrl); t.after(() => connection.close());
   const tools = (await connection.client.listTools()).tools;
-  assert.equal(tools.length, 23);
+  assert.equal(tools.length, 27);
   assert.equal(tools.some((item) => /http_request/.test(item.name)), false);
-  for (const tool of tools.slice(3, 12)) {
+  for (const tool of tools.slice(3, 16)) {
     assert.deepEqual(tool.annotations, { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true });
     assert.equal(tool.inputSchema.additionalProperties, false);
   }
@@ -102,6 +103,79 @@ test("official client exposes nine focused read tools and preserves native rules
   assert.equal(api.requests.filter((request) => request.path !== "/api/v1").every((request) => request.authorization === "Bearer hg_test_never_log"), true);
   assert.ok(api.requests.some((request) => request.path.includes("cursor=cursor%26not%3Da-query")));
   assert.equal(api.requests.filter((request) => request.method === "POST").length, 3);
+});
+
+test("shot reads reject missing or redirected operations and invalid selectors before any private call", async t => {
+  const calls: Array<[string, Record<string, unknown>]> = [
+    ["get_saved_shot", { save_id: shotId }], ["list_saved_shots", {}],
+    ["get_published_shot", shotSelector], ["list_published_shots", { slate_date: shotSelector.slate_date }],
+  ];
+  for (const descriptor of [{}, { method: "POST", path: "/api/v1/filters" }, { method: "GET", path: "/api/v1/research/ideas" }]) {
+    const operations = Object.fromEntries(Object.keys(shotOperations).map(key => [key, descriptor]));
+    const api = await startAgentMockApi((req, res) => {
+      if (req.url !== "/api/v1") return false;
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ agent: { operations } })); return true;
+    });
+    t.after(() => api.close());
+    const connection = await connect(api.baseUrl); t.after(() => connection.close());
+    for (const [name, args] of calls) {
+      const result = await connection.client.callTool({ name, arguments: args });
+      assert.equal(result.isError, true);
+      assert.match(JSON.stringify(result), /agent_operation_unavailable/);
+    }
+    assert.equal(api.requests.length, 1);
+    assert.equal(api.requests[0]?.authorization, undefined);
+  }
+
+  const fixture = shotFixture();
+  const api = await startAgentMockApi(fixture.respond); t.after(() => api.close());
+  const connection = await connect(api.baseUrl); t.after(() => connection.close());
+  for (const [name, args] of [
+    ["get_saved_shot", { save_id: "../filters" }], ["get_saved_shot", { save_id: shotId.toUpperCase() }],
+    ["get_saved_shot", { save_id: shotId, user_id: 3 }], ["list_saved_shots", { period: "today" }],
+    ["list_saved_shots", { cursor: "x".repeat(2049) }], ["list_saved_shots", { page_size: 51 }],
+    ["list_published_shots", { slate_date: "2026-02-29" }], ["get_published_shot", { ...shotSelector, revision: "x" }],
+    ["get_published_shot", { ...shotSelector, candidate_id: "abc\nxyz" }],
+    ["list_published_shots", { slate_date: "0000-01-01" }],
+    ["get_published_shot", { ...shotSelector, candidate_id: "   " }],
+    ["get_published_shot", { ...shotSelector, candidate_id: "x".repeat(257) }],
+  ] as const) assert.equal((await connection.client.callTool({ name, arguments: args })).isError, true);
+  assert.equal(api.requests.length, 0);
+});
+
+test("recheck refuses mismatched identity, stale revision, unsafe links, cross-book movement and oversized data", async t => {
+  const shots = shotFixture();
+  const api = await startAgentMockApi(shots.respond); t.after(() => api.close());
+  const connection = await connect(api.baseUrl); t.after(() => connection.close());
+  const get = (name: string, args: Record<string, unknown>) => connection.client.callTool({ name, arguments: args });
+  for (const patch of [{ revision: "b".repeat(64) }, { candidate_id: "different" }, { slate_date: "2026-12-21" }]) {
+    const mismatch = await get("get_published_shot", { ...shotSelector, ...patch });
+    assert.equal(mismatch.isError, true);
+    assert.match(JSON.stringify(mismatch), /invalid_recheck_response/);
+  }
+  const link = shots.state.publicationLink;
+  for (const bad of ["https://example.org" + link, "/" + link, link + "&revision=" + shotSelector.revision,
+    link.replace("#shot=", "?shot="), link.replace("%25", "%"), link.replace("%2B", "+"),
+    link.replace("2026-12-20", "2026-12-21"), link.replace(shotSelector.revision, "b".repeat(64))]) {
+    shots.state.publicationLink = bad;
+    const result = await get("get_published_shot", shotSelector);
+    assert.equal(result.isError, true);
+    assert.match(JSON.stringify(result), /invalid_recheck_response/);
+    assert.doesNotMatch(JSON.stringify(result), /Sam Rivers|example.org/);
+  }
+  const original = shots.state.detail;
+  for (const patch of [{ website_url: "https://example.org" }, { website_url: "/home#recheck=" + shotId + "&extra=x" },
+    { website_url: "/home?recheck=" + shotId }, { id: shotId.toUpperCase() }, { save_request: {} },
+    { saved: { ...original.saved as object, book: "FD" } }, { saved: { ...original.saved as object, price_american: null } },
+    { comparisons: { since_publication: { status: "different_book", price_changed: true }, since_save: { status: "missing_quote" } } },
+    { unknowns: ["x".repeat(128 * 1024)] }]) {
+    shots.state.detail = { ...original, ...patch };
+    const result = await get("get_saved_shot", { save_id: shotId });
+    assert.equal(result.isError, true);
+    assert.match(JSON.stringify(result), "unknowns" in patch ? /recheck_response_too_large/ : /invalid_recheck_response/);
+    assert.doesNotMatch(JSON.stringify(result), /Sam Rivers|example.org/);
+  }
 });
 
 test("capabilities and saved data are fetched fresh without conditional or public cache reuse", async (t) => {

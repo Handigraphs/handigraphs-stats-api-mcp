@@ -133,6 +133,9 @@ async function main() {
   stage = 'fresh_client_catalog';
   const client = await connect(provider);
   const catalog = (await client.listTools()).tools;
+  for (const name of ['list_saved_shots', 'get_saved_shot', 'list_published_shots', 'get_published_shot']) {
+    check(catalog.some(tool => tool.name === name && tool.annotations?.readOnlyHint === true));
+  }
   const statsFields = catalog.find(tool => tool.name === 'query_stats')?.inputSchema.properties;
   check(statsFields?.tour && statsFields.date);
   const briefTool = catalog.find(tool => tool.name === 'get_slate_brief');
@@ -179,9 +182,9 @@ async function main() {
   }
   const descriptor = unpack(await client.callTool({ name: 'describe_resource', arguments: { sport: 'nhl', resource: 'skaters' } }));
   check(descriptor.prop_evidence.sections.includes('matchup') && descriptor.prop_evidence.sections.includes('opponent_recent'));
-  const expectedContract = process.env.HANDIGRAPHS_EXPECTED_API_CONTRACT ?? '1.28.2';
+  const expectedContract = process.env.HANDIGRAPHS_EXPECTED_API_CONTRACT ?? '1.30.0';
   check(/^\d+\.\d+\.\d+$/.test(expectedContract));
-  check(descriptor.mcp.tool_catalog_revision === 'tennis-query-v1' && descriptor.mcp.api_contract_version === expectedContract);
+  check(descriptor.mcp.tool_catalog_revision === 'nhl-recheck-v1' && descriptor.mcp.api_contract_version === expectedContract);
   check(descriptor.slate_brief.formats.includes('compact_v4'));
   check(descriptor.mcp.prop_evidence_tool && descriptor.mcp.slate_brief_tool);
   check(descriptor.mcp.invocable_prop_evidence_sections.length === 5);
