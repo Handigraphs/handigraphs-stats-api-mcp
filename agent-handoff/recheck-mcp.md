@@ -3,8 +3,9 @@
 Local review checkpoint for PR 9B on `codex/recheck-mcp`. Codex Desktop on
 Windows, session `pr9_mcp`, is the sole writer. Base
 `91aadd639741b10079ec32756ccf0da195026708`. The unrelated lockfile PR does
-not affect this branch. Code checkpoint
-`8023a6afd37ed5b0b64c57a21a9877d0ab87f49f` precedes this note.
+not affect this branch. Latest code checkpoint
+`2608e0e63cf1fe858491e97dc56eb2d2be752467` precedes this note. The app
+review used base `a8058711` with API code `c789bcec`.
 
 ## Interface and dependency
 
@@ -35,12 +36,19 @@ past shots, no movement across books and enabled/disabled sport visibility.
 Also replayed eight synthetic responses from the app implementation through
 each client on loopback. All 16 checks passed, including both comparisons,
 missing quote, past list and detail, and removed 404. Return links resolve
-against the configured API origin. No live credentials or data were used.
+against the configured API origin. The revised code and both transports
+passed the full profile and fixture replay again. Tests cover malformed,
+duplicate, off-origin, mismatched and query-string selectors. A signed-out
+website visit drops the private fragment. All tools returning links advise
+signing in first and reopening the original link if prompted. No live
+credentials or data were used.
 
 ## Review and release
 
 Keep local pending owner approval. No push, PR, deployment, acceptance
-update or publication. Once the API is available, verify both transports
-separately against sandbox, including old saves, deletion and missing quotes.
+update or publication. Sandbox prop evidence was disabled during app review.
+Recheck discovery requires it. Enabling that gate needs separate approval.
+Once the API advertises the operations, verify both transports separately
+against sandbox, including old saves, deletion and missing quotes.
 Record exact source commits and actual client versions. Follow repository
 approval gates for any merge, hosted deployment, npm or MCPB release.
