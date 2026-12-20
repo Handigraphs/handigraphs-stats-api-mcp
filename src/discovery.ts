@@ -25,6 +25,10 @@ export const AGENT_READ_OPERATIONS = {
   filters_live: { method: "POST", path: "/api/v1/filters/run" },
   ideas_read: { method: "GET", path: "/api/v1/research/ideas" },
   idea_read: { method: "GET", path: "/api/v1/research/ideas/{idea_id}" },
+  recheck_saves_read: { method: "GET", path: "/api/v1/nhl/recheck/saves" },
+  recheck_save_read: { method: "GET", path: "/api/v1/nhl/recheck/saves/{save_id}" },
+  recheck_publications_read: { method: "GET", path: "/api/v1/nhl/recheck/publications" },
+  recheck_publication_read: { method: "GET", path: "/api/v1/nhl/recheck/publication" },
   gamecenter_games: { method: "GET", path: "/api/v1/{sport}/gamecenter" },
   gamecenter_read: { method: "GET", path: "/api/v1/{sport}/gamecenter/{game_id}" },
 } as const;

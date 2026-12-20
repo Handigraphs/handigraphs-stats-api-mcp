@@ -144,7 +144,7 @@ async function validateOnce(discovery: DiscoveryClient, input: QueryInput, force
 
 export async function validateAndBuildQuery(discovery: DiscoveryClient, input: QueryInput): Promise<ValidatedQuery> {
   if (input.date !== undefined && input.day !== undefined) {
-    throw new ToolInputError("Choose either day or date for a Tennis matchup.");
+    throw new ToolInputError("Choose either day or date for a matchup.");
   }
   if (input.metrics) {
     if (input.metrics.length === 0) throw new ToolInputError("metrics must contain at least one metric when supplied.");

@@ -75,7 +75,7 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
   const agent = new AgentReadClient(http, discovery, secrets);
   const actions = new AgentActionClient(http, discovery);
   const revision = process.env.HEROKU_SLUG_COMMIT ?? process.env.SOURCE_VERSION;
-  const runtime = { adapter_version: SERVER_VERSION, tool_catalog_revision: "tennis-query-v1",
+  const runtime = { adapter_version: SERVER_VERSION, tool_catalog_revision: "nhl-recheck-v1",
     build_sha: revision && /^[a-f0-9]{40}$/.test(revision) ? revision : null,
     prop_evidence_tool: dependencies.enablePropEvidence === true, slate_brief_tool: true,
     catalog_refresh: "If discovery advertises sections missing from your tool schema, refresh tools or reconnect this same connection." };
@@ -165,10 +165,11 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
       opponent: z.string().trim().min(1).max(20).optional(),
       entity_id: z.string().trim().min(1).max(100).optional(),
       day: z.string().trim().min(1).max(32).optional(),
-      tour: z.enum(["atp", "wta"]).optional()
-        .describe("Tennis players or matchups. Omit for both tours. Use only when advertised by discovery."),
+      // Keep disabled sports out of the static catalog. Discovery supplies the options.
+      tour: z.string().refine(value => value === "atp" || value === "wta", "Choose a tour from live discovery.").optional()
+        .describe("Use an exact tour from live split discovery, only where supported."),
       date: z.iso.date().optional()
-        .describe("Tennis matchups only. Use YYYY-MM-DD from 2025-01-01 through seven days ahead Eastern, or use day=today|tomorrow instead."),
+        .describe("Only if advertised. Use YYYY-MM-DD from 2025-01-01 through seven days ahead Eastern, or use day=today|tomorrow instead."),
       page_size: z.number().int().min(1).max(250).optional(),
       cursor: z.string().trim().min(1).max(4096).optional(),
       stat_format: z.enum(["standard", "compact", "rich"]).optional(),

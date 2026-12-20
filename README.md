@@ -5,7 +5,7 @@ game logs, hit rates and current ingested quotes. See
 [the two-call workflow](docs/player-prop-research.md) for the candidate example,
 bounds, freshness and backend rollout requirements.
 
-Canonical MCP adapter for the Handigraphs Stats API v1, with supported local stdio distributions and a hosted server at `https://mcp.handigraphs.com/mcp`. The published local package is 0.3.0; current source, hosted builds and cached client catalogs can expose different capabilities. The current local source exposes 23 business tools, including the original three stats tools:
+Canonical MCP adapter for the Handigraphs Stats API v1, with supported local stdio distributions and a hosted server at `https://mcp.handigraphs.com/mcp`. The published local package is 0.3.0; current source, hosted builds and cached client catalogs can expose different capabilities. The current local source exposes 27 business tools, including the original three stats tools:
 
 - `list_resources({ sport? })` discovers sports and resources.
 - `describe_resource({ sport, resource })` discovers metrics, canonical units, splits, and supported filters.
@@ -22,6 +22,8 @@ The filter tools require a compatible REST agent contract (implemented against 1
 | Discover and preview | `describe_filter_capabilities`, `validate_filter`, `run_filter` |
 | Saved filters | `list_saved_filters`, `get_saved_filter`, `save_filter`, `update_saved_filter` |
 | Saved Angles ideas | `list_saved_research`, `get_saved_research`, `update_saved_research` |
+| NHL shots bookmarks | `list_saved_shots`, `get_saved_shot` |
+| Published NHL shots | `list_published_shots`, `get_published_shot` |
 | Stored Gamecenter evidence | `list_gamecenter_games`, `get_gamecenter_packet` |
 | Stored NHL game odds | `get_game_odds` |
 | Stored NHL goalie status and injury updates | `get_goalie_status`, `get_injury_updates` |
@@ -38,6 +40,30 @@ Native filter rules differ from `query_stats` numeric filters. Discover support 
 Create/save and job submission require a caller-generated UUID `operation_id`. Keep that UUID and the identical request when recovering an ambiguous failure; it becomes the REST idempotency header. Filter replacement sends the supplied revision as `If-Match`; idea replacement sends its revision in the body. No tool retries or polls automatically. Poll at least five seconds apart, use fifteen seconds for unchanged work, honor longer Retry-After guidance, and stop foreground polling after ten minutes with a resumable job ID. Cancellation reports the actual state, including `cancel_requested`.
 
 Job results retain independent frequency/outcome stages, partial failures, frozen inputs and expiry. Reports currently expire after 24 hours. Saved ideas retain editable settings and a website Run again action, not a permanent report archive. Return only the IDs and website links actually received. The tools expose these requirements in their schemas/descriptions so other MCP clients can use them without the plugin skill.
+
+### Recheck NHL shots
+
+The four read-only tools in this source require a compatible API advertising
+the Recheck operations (REST 1.30.0). Check the connected client's tools and
+current access before relying on them. This source change does not upgrade an
+installed package or deploy a server.
+
+For “What changed since I saved this?” use `list_saved_shots` and pass the
+chosen `id` as `save_id` to `get_saved_shot`. The default period is `upcoming`.
+Use `past` for games that have started. Pages default to 20 and allow 1–50
+items. Continue with `next_cursor` and the same account, period and page size.
+Restart the list if the cursor is invalid. A removed save stays unavailable.
+
+For a published idea, call `list_published_shots` with an Eastern `slate_date`.
+Pass that date, `candidate_id` and `revision` together to `get_published_shot`.
+If the board changed, confirm the new idea before proceeding.
+
+Use each comparison's own quote and time. For example, if a 2.5 line moved
+from +140 at publication to +125 at save and +105 at the latest observation
+at the same book, report both +140 to +105 and +125 to +105. The historical
+counts stay the same because the line did not change. A price at a different
+book cannot establish movement. Include the evidence, strongest counterargument,
+unknowns and returned website link. Keep saving and removal on the website.
 
 ## Hosted connection (recommended)
 

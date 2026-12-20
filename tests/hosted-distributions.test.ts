@@ -75,8 +75,8 @@ test('local secret configuration, masked setup and Desktop extension snapshots r
     'plugins/handigraphs-stats-api/mcp.claude.json': 'd554dc2ff9922956a32fa8e053797ae77abf58ac374c2a82766ad7334750dbc4',
     'plugins/handigraphs-stats-api/.codex-plugin/plugin.json': '924b27ed07c65c022a10d7a6f0078b942c1e7984a67dec4aabf75d90608f0263',
     'plugins/handigraphs-stats-api/.claude-plugin/plugin.json': 'cf6fb36429ec22d796bcad92e91f6dd2ec9833516cb2d89b4c0702a172963933',
-    // Tennis descriptions and keywords changed. Secret configuration is unchanged.
-    'mcpb/manifest.json': '986fe8c9c1190ecfe8e769ae6b9cd55f0fd84144a322944e8c95c4c349fb8ae6',
+    // Recheck tools were added. Secret configuration is unchanged.
+    'mcpb/manifest.json': '61dccc33adb08057851a310db7a94646e3cfd8ccb3a5b41dd39d33b394e50c05',
     'plugins/handigraphs-stats-api/skills/setup-handigraphs-stats-api/SKILL.md': 'a244cb7ee29d4b6c1ecba883eb7e887c8be5dd584b6a8bd80dfa0f7af253dfa9',
     'plugins/handigraphs-stats-api/scripts/configure-macos.mjs': '29e8591b97bf346279fee0804d2f81fd72adaf97f2db14f7876eee4bf171262e',
     'plugins/handigraphs-stats-api/scripts/configure-windows.ps1': '7d0af7e5a94a76f0b5a9ec068c443f3b6556f2397e7dfb1a8ac8894ef18f9298',
@@ -102,7 +102,7 @@ test('official SDK clients retain shared schemas with hosted prop evidence and l
   }
   const local = await listing(true); const hosted = await listing(false);
   assert.equal(local.filter(tool => tool.name === 'configure_api_key').length, 1);
-  assert.equal(hosted.length, 24); assert.equal(hosted.some(tool => tool.name === 'configure_api_key'), false);
+  assert.equal(hosted.length, 28); assert.equal(hosted.some(tool => tool.name === 'configure_api_key'), false);
   assert.equal(local.some(tool => tool.name === 'get_player_prop_evidence'), false);
   const shared = hosted.filter(tool => tool.name !== 'get_player_prop_evidence').map(tool =>
     tool.name === 'query_stats' ? { ...tool, description: local.find(item => item.name === 'query_stats')!.description,

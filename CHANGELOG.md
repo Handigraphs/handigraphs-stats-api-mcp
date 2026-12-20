@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add read-only NHL Recheck tools for saved and published shots on both transports.
+  They require the new API operations and preserve separate quote comparisons.
+  Keep gated sport names and tour values out of static tool discovery.
+
 - Add discovery-gated ATP and WTA selectors and dated Tennis matchups to `query_stats` on both transports. Extend the sandbox audit with public discovery and filtered Tennis checks.
 
 - Negotiate advertised compact_v3 slate pages with context/pregame controls, frozen
