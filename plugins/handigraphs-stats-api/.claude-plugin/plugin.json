@@ -1,8 +1,8 @@
 {
   "name": "handigraphs-stats-api",
   "displayName": "Handigraphs Stats API",
-  "version": "0.3.0",
-  "description": "Discover MLB, NHL and available ATP/WTA Tennis stats. Run MLB and NHL filters and save bounded research through a local MCP server.",
+  "version": "0.4.0",
+  "description": "Discover MLB and NHL stats and compare NHL shots prices. Run MLB and NHL filters and save bounded research through a local MCP server.",
   "author": {
     "name": "Handigraphs",
     "email": "support@handigraphs.com",
@@ -15,7 +15,6 @@
     "sports-analytics",
     "mlb",
     "nhl",
-    "tennis",
     "stats",
     "mcp"
   ],

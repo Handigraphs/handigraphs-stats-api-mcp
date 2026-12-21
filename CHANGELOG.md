@@ -1,39 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-21
 
-- Add read-only NHL Recheck tools for saved and published shots on both transports.
-  They require the new API operations and preserve separate quote comparisons.
-  Keep gated sport names and tour values out of static tool discovery.
+- Check an NHL shots pick from publication or from a personal bookmark.
+  Compare the original and saved prices separately with the latest available
+  quote at the same book. Open the exact idea on Home to save or remove it.
+- Explore NHL shortlists, game odds, goalie status and injury updates when
+  available. Shortlists report missing coverage and keep results stable across pages.
+- Discover supported resources from the connected API. Refresh your client
+  catalog if it still shows older tools.
 
-- Add discovery-gated ATP and WTA selectors and dated Tennis matchups to `query_stats` on both transports. Extend the sandbox audit with public discovery and filtered Tennis checks.
+- Hosted prop evidence includes matchup and recent opponent sections when enabled.
 
-- Negotiate advertised compact_v3 slate pages with context/pregame controls, frozen
-  bounded snapshots, candidate report-match/freshness and shared relationship IDs.
-  Preserve v1/v2 compatibility, current ranking/gates and one protected GET/call.
+## Hosted plugin - 2026-10-25
 
-- Add discovery-gated NHL `get_slate_brief` on both transports, with one protected read, exact-line grouped evidence and a 32 KiB complete-result limit.
-- Expose safe adapter/build/catalog and effective API section diagnostics; validate section names against compatible live discovery.
-- Clarify text-only compact results, partial coverage and batch-size guidance. No activation or publication is implied.
+- Released the browser sign-in plugin for Codex and Claude Code with a separate
+  connection to https://mcp.handigraphs.com/mcp. Local key setup remains available.
 
-## Unreleased — 0.3.0 candidate
+## 0.3.0 - 2026-10-17
 
-- Let `get_player_prop_evidence` request the `matchup` and `opponent_recent` sections
-  added in REST contract 1.22.0, so one call returns hit rates, quotes, the opponent's
-  side-aware season rank and its recent results by position. A section the server does
-  not advertise is rejected before any protected request. No version or release bump.
-- Release the hosted plugin `handigraphs-stats-api-hosted` (2026-10-25): the Codex
-  marketplace entry is `AVAILABLE`, and the manifests, skills and docs describe the live
-  `https://mcp.handigraphs.com/mcp` server with browser sign-in. Supersedes the earlier unavailable-candidate
-  state below. The production gate treats marketplace, plugin and README paths as
-  distribution-only.
-- Add distinct hosted OAuth candidate plugin/server identities for Codex and
-  Claude Code, with shared query/research behavior and no local key setup.
-- Keep hosted unavailable and unrecommended pending hosted_mcp_oauth PR-09 real
-  acceptance and explicit launch approval; add conditional direct sandbox URL
-  instructions and preserve existing local configurations, setup and stdio MCPB.
-- Check candidate transport, identity, credential boundaries and business parity
-  alongside canonical local-distribution snapshots. No version or release bump.
 - Add native saved-filter discovery, validation and current-slate execution, owned
   Angles ideas, and bounded stored MLB/NHL Gamecenter packets.
 - Add idempotent new filter/idea saves, revision-guarded replacements, and explicit
@@ -42,7 +27,6 @@
   abstention, exact saved settings, report expiry and explicit save/replace intent.
 - Align plugin and Desktop tool manifests; add a read-only agent sandbox audit entry.
 - Retain stats compatibility on older servers and update the MCP SDK to 1.31.0.
-- This is prepared source, not a published release or live launch sign-off.
 
 ## 0.2.7 - 2026-10-06
 
