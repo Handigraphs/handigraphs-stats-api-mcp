@@ -15,7 +15,8 @@ observed and passed on app `3dd38c34` / MCP `a2909a6e` (validated record sha256
 only by a stray gitlink on app main, removed in `b38cc79e` with no runtime change.
 The owner (cjbuskey) chose a recorded sign-off over another campaign. That record
 is preserved verbatim in [the historical acceptance](owner-acceptance-2026-10-24.json).
-The current candidate record covers completed
+The current [NHL Recheck acceptance](nhl-recheck-acceptance.md) covers API 1.30.0
+and MCP 0.4.0. The [previous record](owner-acceptance-2026-11-15-nhl-availability.json) covers completed
 [NHL availability and game-cap acceptance](nhl-availability-acceptance.md), spanning
 app `a9c7bd9379b1862ebf105dca58558a042ed24fdd` (contract `1.27.0`) and hosted MCP
 `4a42f1a6ca5f6b50f4940206fa90ccbf0ecf95c4`. Its merge requires the owner's explicit
@@ -59,14 +60,9 @@ approval issue, sandbox releases or app main. They require all of:
    fails closed and needs a new owner decision.
 4. The native GitHub `production` environment approval, rechecked after the wait.
 
-The candidate runtime is the exact MCP commit verified against live sandbox for
-adaptive goalie pages, optional whole-list game caps, expanded evidence invocability,
-real browser OAuth and actual Claude.ai. The
-`clients` map carries historical native versions; this incremental test used
-the official SDK/Chromium and Claude.ai Opus 5.5 High. It is not a general load
-campaign or a new acceptance of every native client in that historical map.
-The `summary` identifies the sandbox verification scope and results.
-Runtime OAuth activation remains a separate operation.
+The Recheck record uses the official SDK with Chromium and local stdio. The
+native client versions are historical. It covers one synthetic owner, including
+revocation and removal. Positive quote changes are fixture-only.
 The private PR-09 interface below is retained for reference and future releases.
 
 

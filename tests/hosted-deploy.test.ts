@@ -428,6 +428,20 @@ test('workflow boundaries retain pinned source, default-off sandbox, production 
 test('committed owner acceptance names exactly the accepted pair, record and client versions', async () => {
   const value = parseOwnerAcceptance((await readFile(OWNER_ACCEPTANCE_FILE, 'utf8')).replace(/\r\n/g, '\n'));
   assert.equal(value.owner, 'cjbuskey');
+  assert.equal(value.tested_app_sha, '27bcd5c09c0f63562bcad213a23e3eb27397cc3b');
+  assert.equal(value.tested_mcp_sha, 'f27055f8360d80e78a89ef63e6718c0685220bd0');
+  assert.equal(value.accepted_app_sha, value.tested_app_sha);
+  assert.equal(value.accepted_mcp_sha, value.tested_mcp_sha);
+  assert.equal(value.decided_on, '2026-12-21');
+  assert.equal(value.record_sha256, 'ec448ea45a4e74cfaa3759ca57308e93b05146b8d065d8c1baa9170015002d8d');
+  assert.deepEqual(value.clients, { codex_desktop: '26.1016.61520', codex_cli: '0.146.0', claude_code: '2.1.283' });
+  assert.match(value.summary, /Positive movement tested with isolated fixtures only/);
+  assert.match(value.summary, /Native production approval required/);
+});
+
+test('previous NHL availability acceptance remains intact', async () => {
+  const value = parseOwnerAcceptance((await readFile('docs/owner-acceptance-2026-11-15-nhl-availability.json', 'utf8')).replace(/\r\n/g, '\n'));
+  assert.equal(value.owner, 'cjbuskey');
   assert.equal(value.tested_app_sha, 'a9c7bd9379b1862ebf105dca58558a042ed24fdd');
   assert.equal(value.accepted_app_sha, value.tested_app_sha);
   assert.equal(value.tested_mcp_sha, '4a42f1a6ca5f6b50f4940206fa90ccbf0ecf95c4');
