@@ -4,19 +4,19 @@ Releases are published from GitHub Actions. Publishing a GitHub Release whose ta
 matches `v<package.json version>` validates and publishes npm, builds the Claude
 Desktop MCPB, and attaches it. Merging source does not publish a package.
 
-## Prepare 0.3.0 (currently unreleased)
+## Prepare 0.4.0
 
 1. Confirm explicit maintainer authorization to release. PR-08 alone does not authorize
    a merge, tag, npm publication or hosted rollout.
-2. Complete **agent_filter_research PR-09** synthetic-account acceptance and rollout evidence against the
-   compatible REST agent contract (implemented against 1.11.0). Verify scopes,
-   capabilities, worker readiness and actual historical coverage in the intended
-   environment. Mock tests or the read-only agent audit do not prove live research.
+2. Verify published and saved NHL shots through both the local and hosted
+   sandbox clients on the candidate runtime. Record missing quotes, removal,
+   OAuth revocation and cleanup. Follow the [hosted release gates](hosted-operations.md)
+   and verify production before publishing the local distribution.
 3. In a separately approved release change, align package/lock versions,
    `src/version.ts`, the local and hosted plugin manifests, Claude
    marketplace versions and MCPB manifest. The Codex marketplace has no version field.
-   Keep all 19 normal tool names aligned; setup-only mode remains separate.
-4. Move the Unreleased notes to a dated 0.3.0 heading only when preparing publication.
+   Check 27 shared tools, hosted prop evidence and the separate local setup tool.
+4. Move the Unreleased notes to a dated 0.4.0 heading only when preparing publication.
 5. Run the complete profile on Node 22:
 
    ```console
@@ -38,7 +38,7 @@ Desktop MCPB, and attaches it. Merging source does not publish a package.
 From an authenticated CLI session, substitute the full validated SHA:
 
 ```console
-gh release create v0.3.0 --repo Handigraphs/handigraphs-stats-api-mcp --target <validated-sha> --title "v0.3.0" --generate-notes
+gh release create v0.4.0 --repo Handigraphs/handigraphs-stats-api-mcp --target <validated-sha> --title "v0.4.0" --notes-file <reviewed-release-notes>
 ```
 
 This creates the tag and triggers `.github/workflows/publish.yml`. Do not run
@@ -46,11 +46,11 @@ This creates the tag and triggers `.github/workflows/publish.yml`. Do not run
 
 ```console
 npm view @handigraphs/stats-api-mcp version
-gh release view v0.3.0 --repo Handigraphs/handigraphs-stats-api-mcp
+gh release view v0.4.0 --repo Handigraphs/handigraphs-stats-api-mcp
 ```
 
-The npm result must be 0.3.0 and the release must contain
-`handigraphs-stats-api-mcp-0.3.0.mcpb`. Verify plugin installation and client tool
+The npm result must be 0.4.0 and the release must contain
+`handigraphs-stats-api-mcp-0.4.0.mcpb`. Verify plugin installation and client tool
 listing against that published version. Do not describe publication as complete
 until both the workflow and artifact checks succeed.
 

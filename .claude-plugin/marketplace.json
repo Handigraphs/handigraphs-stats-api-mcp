@@ -9,8 +9,8 @@
     {
       "name": "handigraphs-stats-api",
       "source": "./plugins/handigraphs-stats-api",
-      "description": "Discover MLB, NHL and available ATP/WTA Tennis stats. Run MLB and NHL filters and save bounded research through a local MCP server.",
-      "version": "0.3.0",
+      "description": "Discover MLB and NHL stats and compare NHL shots prices. Run MLB and NHL filters and save bounded research through a local MCP server.",
+      "version": "0.4.0",
       "author": {
         "name": "Handigraphs"
       }
@@ -18,8 +18,8 @@
     {
       "name": "handigraphs-stats-api-hosted",
       "source": "./plugins/handigraphs-stats-api-hosted",
-      "description": "Use the hosted Handigraphs MCP server for MLB and NHL research and ATP/WTA Tennis stats when available. Sign in with your Handigraphs account in the browser; no API key needed.",
-      "version": "0.3.0",
+      "description": "Use the hosted Handigraphs MCP server for MLB and NHL research. Sign in with your Handigraphs account in the browser; no API key needed.",
+      "version": "0.4.0",
       "author": {
         "name": "Handigraphs"
       }

@@ -1,6 +1,6 @@
 ---
 name: query-handigraphs-stats
-description: Use the Handigraphs Stats API MCP tools to discover and query MLB, NHL and ATP or WTA Tennis statistics and matchups. Trigger for player or team stat lookups, matchup comparisons, supported metric or split discovery, filtered rankings, pagination, and interpretation of Handigraphs performance tiers or sample qualification.
+description: Use the Handigraphs Stats API MCP tools to discover and query MLB and NHL statistics and matchups. Trigger for player or team stat lookups, matchup comparisons, supported metric or split discovery, filtered rankings, pagination, and interpretation of Handigraphs performance tiers or sample qualification.
 ---
 
 # Query Handigraphs Stats
@@ -17,24 +17,10 @@ connection does not rotate or revoke a local key.
 
 ## Shared business workflow
 
-For Tennis singles, check `list_resources` for `tennis`, then use
-`describe_resource` for `players` or `matchups`. If Tennis is absent, report
-it as unavailable on this connection. If the client lacks an advertised
-selector, refresh the same connection before trying a filtered query.
-Never drop the requested tour or date to make a query run.
-
-- For ATP hard-court rankings, use `query_stats` with `sport=tennis`,
-  `resource=players`, `tour=atp`, `split=52w_hard`, metrics `matches_played`
-  and `hold_plus_break_pct`, and `sort=-hold_plus_break_pct`. Use `tour=wta`
-  for WTA. Omit the tour only for a combined list. Show the sample size.
-- For WTA matchups use `resource=matchups`, `tour=wta` and either `day=today`
-  or `day=tomorrow` in Eastern time. For a dated slate, replace `day` with
-  `date=YYYY-MM-DD`. The API accepts 2025-01-01 through seven days ahead.
-  Compare `hold_minus_opp_break` and `dominance_edge` using a discovered split.
-  Keep all selectors unchanged on cursor pages.
-- Historical matchups show pre-match stats. Leave missing prices unknown,
-  preserve empty slates and distinguish stored moneylines from forecasts.
-  Use the stats tools for Tennis. Angles testing and tracking are unavailable.
+Use `list_resources` to find available sports, then `describe_resource`
+to check supported metrics, splits and filters before calling `query_stats`.
+If a sport is absent, report that it is unavailable on this connection.
+Keep the requested selectors unchanged across cursor pages.
 
 For broad NHL slate requests, inspect `slate_brief` in fresh resource discovery.
 When enabled, start `get_slate_brief` with an explicit Eastern date and sport `nhl`.

@@ -118,7 +118,7 @@ test("public metadata is exact while initialize, list, call and unsupported meth
   const root = new URL(host.url).origin;
   const metadata = await fetch(root + "/.well-known/oauth-protected-resource/mcp");
   assert.equal((await metadata.json() as { resource: string }).resource, host.url);
-  assert.deepEqual(await (await fetch(root + "/health/ready")).json(), { ready: true, stateless: true, version: "0.3.0" });
+  assert.deepEqual(await (await fetch(root + "/health/ready")).json(), { ready: true, stateless: true, version: "0.4.0" });
   for (const method of ["GET", "DELETE", "POST"]) {
     const result = await fetch(host.url, { method });
     assert.equal(result.status, 401); assert.equal(result.headers.get("cache-control"), "no-store");

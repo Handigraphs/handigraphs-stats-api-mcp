@@ -5,7 +5,7 @@ game logs, hit rates and current ingested quotes. See
 [the two-call workflow](docs/player-prop-research.md) for the candidate example,
 bounds, freshness and backend rollout requirements.
 
-Canonical MCP adapter for the Handigraphs Stats API v1, with supported local stdio distributions and a hosted server at `https://mcp.handigraphs.com/mcp`. The published local package is 0.3.0; current source, hosted builds and cached client catalogs can expose different capabilities. The current local source exposes 27 business tools, including the original three stats tools:
+Canonical MCP adapter for the Handigraphs Stats API v1, with supported local stdio distributions and a hosted server at `https://mcp.handigraphs.com/mcp`. Current source, hosted builds and cached client catalogs can expose different capabilities. The current local source exposes 27 business tools, including the original three stats tools:
 
 - `list_resources({ sport? })` discovers sports and resources.
 - `describe_resource({ sport, resource })` discovers metrics, canonical units, splits, and supported filters.
@@ -96,7 +96,7 @@ and reconnecting.
 | Choice | Plugin / server identity | Authentication | Status |
 | --- | --- | --- | --- |
 | Hosted | `handigraphs-stats-api-hosted` / `handigraphs-stats-hosted` | Browser OAuth with independent consent | Available and recommended. |
-| Local | `handigraphs-stats-api` / `handigraphs-stats` | Existing personal key and secure local setup | Supported; new 0.3.0 package features remain unreleased. |
+| Local | `handigraphs-stats-api` / `handigraphs-stats` | Existing personal key and secure local setup | Supported. Update to 0.4.0 for NHL Recheck. |
 
 Hosted plugin files contain only HTTP URL configuration and two business
 skills; they include no key placeholder, local setup helper or secret setting.
@@ -211,22 +211,6 @@ Filter objects use `{ "metric": "k_pct", "operator": "gte", "value": 0.20 }`. Op
 
 For sorting, pass a bare metric such as `sog_per_game` for ascending order or prefix it with `-`, as in `-sog_per_game` for descending order.
 
-### Tennis singles
-
-When `list_resources` includes `tennis`, use `describe_resource` on `players` or `matchups` to check the available splits, metrics and filters. Both transports share the same `query_stats` inputs. Omit `tour` for both tours. For example, these arguments rank ATP players by hard-court hold plus break percentage over 52 weeks and include their sample size.
-
-```json
-{"sport":"tennis","resource":"players","tour":"atp","split":"52w_hard","metrics":["matches_played","hold_plus_break_pct"],"sort":"-hold_plus_break_pct","page_size":10}
-```
-
-For a WTA slate, choose `day` (`today` or `tomorrow`, Eastern) or a calendar `date` from 2025-01-01 through seven days ahead. This example retrieves pre-match statistics for a past slate.
-
-```json
-{"sport":"tennis","resource":"matchups","tour":"wta","date":"2026-01-18","split":"52w_hard","metrics":["hold_minus_opp_break","dominance_edge"]}
-```
-
-Keep the same selectors when adding a cursor. Empty slates and unavailable prices stay empty or null. Tennis supports statistical queries only. If the API advertises these filters but your client lacks them, check for the updated adapter and refresh the same connection.
-
 ### Gamecenter and other research tools
 
 For Gamecenter, discover the stored game ID with `list_gamecenter_games`. Packet selectors are `summary`, `context`, `availability`, `analysis`, and `evidence`. For props or market reviews, request `analysis` and read those fields inside it when available. Retrieve the needed cited facts separately with `sections: ["evidence"]` and `evidence_ids`.
@@ -278,7 +262,7 @@ npm run distributions:check
 npm run mcpb:check
 ```
 
-Run `npm run audit:discovery:sandbox` to verify the public sandbox catalog and Tennis selectors through the official MCP stdio client. This mode makes zero protected reads and ignores any configured key.
+Run `npm run audit:discovery:sandbox` to verify the public sandbox catalog through the official MCP stdio client. This mode makes zero protected reads and ignores any configured key.
 
 Maintainers can run the sandbox-only live launch audit with a temporary `hg_test_` key held only in `HANDIGRAPHS_API_KEY`:
 
@@ -286,7 +270,7 @@ Maintainers can run the sandbox-only live launch audit with a temporary `hg_test
 npm run audit:live:sandbox
 ```
 
-Run `npm run audit:tennis:sandbox` with a temporary sandbox key to limit the audit to four filtered queries. The full authenticated audit also checks all eleven sandbox resources and cursor pagination. It requires populated ATP and WTA player samples and pre-match rows on 2026-01-18, and checks that historical moneylines are null. The report omits response rows and credentials. Hosted OAuth verification is separate.
+The authenticated audit checks filtered queries and cursor pagination. Its report omits response rows and credentials. Verify hosted OAuth separately.
 
 `npm run audit:agent:sandbox` checks agent capabilities and owned lists read-only by default, using a temporary sandbox key. Neither audit permits a production target.
 
