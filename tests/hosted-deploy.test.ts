@@ -428,6 +428,20 @@ test('workflow boundaries retain pinned source, default-off sandbox, production 
 test('committed owner acceptance names exactly the accepted pair, record and client versions', async () => {
   const value = parseOwnerAcceptance((await readFile(OWNER_ACCEPTANCE_FILE, 'utf8')).replace(/\r\n/g, '\n'));
   assert.equal(value.owner, 'cjbuskey');
+  assert.equal(value.tested_app_sha, 'eb1db6d41f678dd1e6a8432431015b0f5c7278ad');
+  assert.equal(value.tested_mcp_sha, '2616838abb7b3cd5d236bb7008590b8355497c1b');
+  assert.equal(value.accepted_app_sha, value.tested_app_sha);
+  assert.equal(value.accepted_mcp_sha, value.tested_mcp_sha);
+  assert.equal(value.decided_on, '2026-12-22');
+  assert.equal(value.record_sha256, 'f3705fa502da5bd28f90b1c2447a25ae9df7ee2a941eba2775ebd23eadbd651c');
+  assert.deepEqual(value.clients, { codex_desktop: '26.1016.61520', codex_cli: '0.146.0', claude_code: '2.1.283' });
+  assert.match(value.summary, /are not counted as live evidence/);
+  assert.match(value.summary, /Native production approval required/);
+});
+
+test('previous NHL Recheck acceptance remains intact', async () => {
+  const value = parseOwnerAcceptance((await readFile('docs/owner-acceptance-2026-12-21-nhl-recheck.json', 'utf8')).replace(/\r\n/g, '\n'));
+  assert.equal(value.owner, 'cjbuskey');
   assert.equal(value.tested_app_sha, '27bcd5c09c0f63562bcad213a23e3eb27397cc3b');
   assert.equal(value.tested_mcp_sha, 'f27055f8360d80e78a89ef63e6718c0685220bd0');
   assert.equal(value.accepted_app_sha, value.tested_app_sha);
