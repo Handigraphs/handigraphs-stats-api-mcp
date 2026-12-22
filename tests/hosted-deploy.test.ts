@@ -433,9 +433,9 @@ test('committed owner acceptance names exactly the accepted pair, record and cli
   assert.equal(value.accepted_app_sha, value.tested_app_sha);
   assert.equal(value.accepted_mcp_sha, value.tested_mcp_sha);
   assert.equal(value.decided_on, '2026-12-22');
-  assert.equal(value.record_sha256, 'dc6020b304d9c2492fba10674a0fc85f550bca3a169b2eca1fad7b8b8a29fec8');
+  assert.equal(value.record_sha256, 'f3705fa502da5bd28f90b1c2447a25ae9df7ee2a941eba2775ebd23eadbd651c');
   assert.deepEqual(value.clients, { codex_desktop: '26.1016.61520', codex_cli: '0.146.0', claude_code: '2.1.283' });
-  assert.match(value.summary, /were not repeated live on this build/);
+  assert.match(value.summary, /are not counted as live evidence/);
   assert.match(value.summary, /Native production approval required/);
 });
 

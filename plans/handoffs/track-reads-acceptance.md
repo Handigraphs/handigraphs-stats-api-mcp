@@ -3,7 +3,7 @@
 Claude Code on Windows is the sole writer on `codex/track-reads-acceptance`, from
 `2616838a`. The branch changes only documents, the acceptance file and its test.
 
-- **Status:** draft. It is not accepted until the owner merges it.
+- **Status:** the owner approved the production release on 2026-12-22.
 - **App in production:** done on 2026-12-22 at contract 1.36.0, which advertises
   the three Track operations.
 - **Version:** the hosted server keeps 0.4.0 for now. `docs/releasing.md` verifies
