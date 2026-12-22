@@ -52,10 +52,11 @@ picks behind a result. For "my week" pass `period="week"`, plus a `date` inside
 the week for an earlier one.
 
 Lead with the record, the hit rate and the rate their prices needed, for example
-"20-9. Won 69.0%. Needed 71.6%." A hit rate below the needed rate loses units
-even with a winning record. Fewer than 25 graded results is too few to judge.
-Keep tracked rules and manual bets separate. Report the returned figures and
-never recalculate them.
+"20-9. Won 69.0%. Needed 71.6%." The needed rate is an average, so a hit rate
+below it usually means lost units, even with a winning record. Take profit or
+loss only from `net_units`. Without a needed rate, say that prices are missing.
+Fewer than 25 graded results is too few to judge. Keep tracked rules and manual
+bets separate. Report the returned figures and never recalculate them.
 
 To retest a rule, pass a version's `rule` unchanged to `validate_filter`, then
 follow the steps below. A test uses one line for every game, while Track grades
