@@ -4,9 +4,9 @@ Claude Code on Windows is the sole writer on `codex/release-0.5.0`, from `261683
 
 - **Changes:** package, lockfile, source version, plugins, marketplace, Desktop
   manifest, changelog, release guide and tests. No tool behavior changes.
-- **Hold:** do not merge before the hosted production deploy of `2616838a` is live.
-  The bump changes `src/version.ts`, so merging it first would no longer match the
-  accepted runtime and production preflight would refuse.
+- **Hold lifted:** the accepted runtime went live in hosted production on 2026-12-22
+  from main `94083029`, with catalog `track-reads-v1`. This bump may merge once the
+  owner approves it.
 - **After merging:** the hosted sandbox redeploys as 0.5.0. Hosted production keeps
   reporting 0.4.0 until its next accepted deploy. Its Track tools are the same.
 - **Publishing:** needs the owner's explicit approval. Create the v0.5.0 GitHub
