@@ -24,9 +24,9 @@ matched.
 - Revoking the connection
 
 Automated tests cover the picks list on both transports and revocation on the
-hosted one. Before the merge, the built server also read real sandbox data through the app's own Track routes on
-loopback. It read 27 rules and 1,240 picks, and all 28 stored rule versions were
-accepted by `validate_filter`.
+hosted one. Before the merge, the built server also read real sandbox data
+through the app's own Track routes on loopback. It read 27 rules and 1,240
+picks, and `validate_filter` accepted all 28 stored rule versions.
 
 The native client versions in the record describe earlier tests. This run gives
 no new evidence for native clients, production members or load.

@@ -6,8 +6,8 @@ Claude Code on Windows is the sole writer on `codex/track-reads-acceptance`, fro
 - **Status:** draft. It is not accepted until the owner merges it.
 - **Before merging:** the app's production web deploy must be live, because the
   tools need the Track operations from contract 1.33.0.
-- **Open choice:** a version bump touches the runtime. If the package release
-  should ship with the hosted one, merge the bump first, repeat the sandbox test
-  on that commit and regenerate this record.
+- **Version:** the hosted server keeps 0.4.0 for now. `docs/releasing.md` verifies
+  the hosted server in production first; the package version bump is a separate
+  release change after that.
 - **After merging:** dispatch the production workflow from current main with the
   accepted app SHA. The owner approves it in GitHub. Then check the live catalog.
