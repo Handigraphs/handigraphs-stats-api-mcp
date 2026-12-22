@@ -5,7 +5,7 @@ game logs, hit rates and current ingested quotes. See
 [the two-call workflow](docs/player-prop-research.md) for the candidate example,
 bounds, freshness and backend rollout requirements.
 
-Canonical MCP adapter for the Handigraphs Stats API v1, with supported local stdio distributions and a hosted server at `https://mcp.handigraphs.com/mcp`. Current source, hosted builds and cached client catalogs can expose different capabilities. The current local source exposes 27 business tools, including the original three stats tools:
+Canonical MCP adapter for the Handigraphs Stats API v1, with supported local stdio distributions and a hosted server at `https://mcp.handigraphs.com/mcp`. Current source, hosted builds and cached client catalogs can expose different capabilities. The current local source exposes 30 business tools, including the original three stats tools:
 
 - `list_resources({ sport? })` discovers sports and resources.
 - `describe_resource({ sport, resource })` discovers metrics, canonical units, splits, and supported filters.
@@ -24,6 +24,7 @@ The filter tools require a compatible REST agent contract (implemented against 1
 | Saved Angles ideas | `list_saved_research`, `get_saved_research`, `update_saved_research` |
 | NHL shots bookmarks | `list_saved_shots`, `get_saved_shot` |
 | Published NHL shots | `list_published_shots`, `get_published_shot` |
+| Your Track results | `list_tracked_rules`, `get_tracked_rule`, `list_tracked_entries` |
 | Stored Gamecenter evidence | `list_gamecenter_games`, `get_gamecenter_packet` |
 | Stored NHL game odds | `get_game_odds` |
 | Stored NHL goalie status and injury updates | `get_goalie_status`, `get_injury_updates` |
@@ -67,6 +68,22 @@ unknowns and returned website link. Keep saving and removal on the website.
 Keep links private. Sign in to Handigraphs first. If asked to sign in, reopen
 the original link afterward to return to the exact idea.
 
+### Read your Track results
+
+These three read-only tools need an API that advertises the Track operations
+(REST 1.33.0). They return only the signed-in member's own results, with the
+same figures as the website.
+
+- “How are my tracked rules doing?” uses `list_tracked_rules`.
+- “What changed in this rule?” passes a rule `id` as `rule_id` to `get_tracked_rule`.
+- “Which picks lost this week?” uses `list_tracked_entries` with
+  `status="loss"` and `period="week"`.
+
+`needed_rate_percent` is the win rate the recorded prices needed, so compare it
+with `hit_rate_percent`. Results are in units. Sportsbook names, odds and dollar
+amounts are not included. To retest a rule, pass the `rule` from one of its
+versions unchanged to `validate_filter`. Tracking starts and stops on the website.
+
 ## Hosted connection (recommended)
 
 The hosted Handigraphs MCP server is live at `https://mcp.handigraphs.com/mcp` for eligible
@@ -100,7 +117,7 @@ and reconnecting.
 
 Hosted plugin files contain only HTTP URL configuration and two business
 skills; they include no key placeholder, local setup helper or secret setting.
-The same 19 handlers, tool descriptions, owned objects and account-wide budgets
+The same shared handlers, tool descriptions, owned objects and account-wide budgets
 apply to both transports; only local Codex adds its key setup tool. Local keys and
 OAuth grants remain separate and independently revocable. Existing installations
 are never migrated, disabled or rotated automatically. Choose one connection at a

@@ -184,7 +184,7 @@ async function main() {
   check(descriptor.prop_evidence.sections.includes('matchup') && descriptor.prop_evidence.sections.includes('opponent_recent'));
   const expectedContract = process.env.HANDIGRAPHS_EXPECTED_API_CONTRACT ?? '1.30.0';
   check(/^\d+\.\d+\.\d+$/.test(expectedContract));
-  check(descriptor.mcp.tool_catalog_revision === 'nhl-recheck-v1' && descriptor.mcp.api_contract_version === expectedContract);
+  check(descriptor.mcp.tool_catalog_revision === 'track-reads-v1' && descriptor.mcp.api_contract_version === expectedContract);
   check(descriptor.slate_brief.formats.includes('compact_v4'));
   check(descriptor.mcp.prop_evidence_tool && descriptor.mcp.slate_brief_tool);
   check(descriptor.mcp.invocable_prop_evidence_sections.length === 5);

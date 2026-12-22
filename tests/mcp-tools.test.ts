@@ -7,7 +7,7 @@ import { createServer } from "../src/server.js";
 import { startMockApi } from "./mock-api.js";
 import { tennisFixture } from "./tennis.js";
 
-const agentNames = ["describe_filter_capabilities", "list_saved_filters", "get_saved_filter", "validate_filter", "run_filter", "list_saved_research", "get_saved_research", "list_saved_shots", "get_saved_shot", "list_published_shots", "get_published_shot", "list_gamecenter_games", "get_gamecenter_packet"];
+const agentNames = ["describe_filter_capabilities", "list_saved_filters", "get_saved_filter", "validate_filter", "run_filter", "list_saved_research", "get_saved_research", "list_saved_shots", "get_saved_shot", "list_published_shots", "get_published_shot", "list_tracked_rules", "get_tracked_rule", "list_tracked_entries", "list_gamecenter_games", "get_gamecenter_packet"];
 const actionNames = ["save_filter", "update_saved_filter", "update_saved_research", "start_filter_research", "list_filter_research", "get_filter_research", "cancel_filter_research"];
 
 function config(baseUrl: string): Config { return { apiKey: "hg_test_never_log", baseUrl: new URL(baseUrl), discoveryTtlMs: 300_000, timeoutMs: 2_000, maxResponseBytes: 5 * 1024 * 1024 }; }
@@ -28,7 +28,7 @@ test("disabled sports stay out of tool schemas and warm catalog metadata", async
   for (let pass = 0; pass < 2; pass++) {
     const result = await client.callTool({ name: "list_resources", arguments: {} });
     assert.equal(result.isError, undefined);
-    assert.match(JSON.stringify(result), /nhl-recheck-v1/);
+    assert.match(JSON.stringify(result), /track-reads-v1/);
     assert.doesNotMatch(JSON.stringify(result), /tennis|\b(?:atp|wta)\b/i);
     const denied = await client.callTool({ name: "query_stats", arguments: { sport: "tennis", resource: "players", tour: "wta" } });
     assert.equal(denied.isError, true);

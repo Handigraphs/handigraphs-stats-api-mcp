@@ -4,6 +4,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createServer } from "../src/server.js";
 import { id as shotId, operations as shotOperations, selector as shotSelector, shotFixture } from "./recheck.js";
+import { operations as trackOperations, trackFixture } from "./track.js";
 import { agentDescriptor, startAgentMockApi } from "./mock-api.js";
 
 async function connect(baseUrl: string) {
@@ -56,13 +57,13 @@ test('fresh client gets independent priced Gamecenter watches with one protected
   }
 });
 
-test("official client exposes thirteen focused read tools and preserves native rules and response context", async (t) => {
+test("official client exposes sixteen focused read tools and preserves native rules and response context", async (t) => {
   const api = await startAgentMockApi(); t.after(() => api.close());
   const connection = await connect(api.baseUrl); t.after(() => connection.close());
   const tools = (await connection.client.listTools()).tools;
-  assert.equal(tools.length, 27);
+  assert.equal(tools.length, 30);
   assert.equal(tools.some((item) => /http_request/.test(item.name)), false);
-  for (const tool of tools.slice(3, 16)) {
+  for (const tool of tools.slice(3, 19)) {
     assert.deepEqual(tool.annotations, { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true });
     assert.equal(tool.inputSchema.additionalProperties, false);
   }
@@ -105,13 +106,14 @@ test("official client exposes thirteen focused read tools and preserves native r
   assert.equal(api.requests.filter((request) => request.method === "POST").length, 3);
 });
 
-test("shot reads reject missing or redirected operations and invalid selectors before any private call", async t => {
+test("saved shot and Track reads reject missing or redirected operations and invalid selectors before any private call", async t => {
   const calls: Array<[string, Record<string, unknown>]> = [
     ["get_saved_shot", { save_id: shotId }], ["list_saved_shots", {}],
     ["get_published_shot", shotSelector], ["list_published_shots", { slate_date: shotSelector.slate_date }],
+    ["list_tracked_rules", {}], ["get_tracked_rule", { rule_id: 7 }], ["list_tracked_entries", {}],
   ];
   for (const descriptor of [{}, { method: "POST", path: "/api/v1/filters" }, { method: "GET", path: "/api/v1/research/ideas" }]) {
-    const operations = Object.fromEntries(Object.keys(shotOperations).map(key => [key, descriptor]));
+    const operations = Object.fromEntries(Object.keys({ ...shotOperations, ...trackOperations }).map(key => [key, descriptor]));
     const api = await startAgentMockApi((req, res) => {
       if (req.url !== "/api/v1") return false;
       res.writeHead(200, { "Content-Type": "application/json" });
@@ -140,6 +142,12 @@ test("shot reads reject missing or redirected operations and invalid selectors b
     ["list_published_shots", { slate_date: "0000-01-01" }],
     ["get_published_shot", { ...shotSelector, candidate_id: "   " }],
     ["get_published_shot", { ...shotSelector, candidate_id: "x".repeat(257) }],
+    ["get_tracked_rule", {}], ["get_tracked_rule", { rule_id: "7" }], ["get_tracked_rule", { rule_id: 0 }],
+    ["get_tracked_rule", { rule_id: 7, user_id: 3 }], ["list_tracked_rules", { user_id: 3 }],
+    ["list_tracked_rules", { sport: "tennis" }], ["list_tracked_rules", { page_size: 51 }], ["list_tracked_rules", { cursor: "a b" }],
+    ["list_tracked_rules", { period: "week", date: "2026-02-29" }], ["list_tracked_rules", { date: "2026-12-16" }],
+    ["get_tracked_rule", { rule_id: 7, period: "all_time", date: "2026-12-16" }],
+    ["list_tracked_entries", { source: "edgecenter" }], ["list_tracked_entries", { status: "won" }],
   ] as const) assert.equal((await connection.client.callTool({ name, arguments: args })).isError, true);
   assert.equal(api.requests.length, 0);
 });
@@ -176,6 +184,33 @@ test("recheck refuses mismatched identity, stale revision, unsafe links, cross-b
     assert.match(JSON.stringify(result), "unknowns" in patch ? /recheck_response_too_large/ : /invalid_recheck_response/);
     assert.doesNotMatch(JSON.stringify(result), /Sam Rivers|example.org/);
   }
+});
+
+test("Track refuses results for another rule, period, sport or selection, and oversized data", async t => {
+  const track = trackFixture();
+  const api = await startAgentMockApi(track.respond); t.after(() => api.close());
+  const connection = await connect(api.baseUrl); t.after(() => connection.close());
+  const week = { name: "week", start_date: "2026-12-07", end_date: "2026-12-13" };
+  const graded = { graded_count: 1 }, item = { id: 9, sport: "mlb", results: graded };
+  const cases: Array<[string, Record<string, unknown>, Record<string, unknown>]> = [
+    ["list_tracked_rules", {}, { sport: "nhl" }], ["list_tracked_rules", {}, { period: week }],
+    ["list_tracked_rules", { period: "week", date: "2026-12-16" }, { period: week }],
+    ["list_tracked_rules", { sport: "nhl" }, { rules: [item] }], ["list_tracked_rules", { page_size: 1 }, { rules: [item, item] }],
+    ["list_tracked_rules", {}, { totals: { tracked_rules: graded } }], ["list_tracked_rules", {}, { next_cursor: "a b" }],
+    ["get_tracked_rule", { rule_id: 7 }, { rule: { ...item, versions: [] } }],
+    ["get_tracked_rule", { rule_id: 7 }, { rule: { ...item, id: 7, versions: [{}] } }],
+    ["list_tracked_entries", { rule_id: 8 }, {}], ["list_tracked_entries", { source: "manual" }, {}],
+    ["list_tracked_entries", { status: "win" }, {}], ["list_tracked_entries", { sport: "mlb" }, {}],
+    ["list_tracked_entries", {}, { entries: null }], ["list_tracked_entries", {}, { note: "x".repeat(128 * 1024) }],
+  ];
+  for (const [name, args, patch] of cases) {
+    track.state.patch = patch;
+    const result = await connection.client.callTool({ name, arguments: args });
+    assert.equal(result.isError, true, JSON.stringify([name, args, patch]).slice(0, 200));
+    assert.match(JSON.stringify(result), "note" in patch ? /track_response_too_large/ : /invalid_track_response/);
+    assert.doesNotMatch(JSON.stringify(result), /Sam Rivers|Shot volume/);
+  }
+  assert.equal(api.requests.filter(req => req.authorization).length, cases.length);
 });
 
 test("capabilities and saved data are fetched fresh without conditional or public cache reuse", async (t) => {
