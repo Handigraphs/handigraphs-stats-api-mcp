@@ -64,6 +64,12 @@ gateway at `https://mcp.handigraphs.com/mcp`, deployed separately under the owne
 gate in [hosted operations](hosted-operations.md); plugin, marketplace, skill and
 README changes are distribution-only and never change the gateway runtime.
 
+Installed plugins keep their cached skills until the plugin version changes. For a
+skill-only change, raise the patch version in all four plugin manifests and both
+Claude marketplace entries. Leave the package, server and MCPB versions alone;
+`distributions:check` allows plugins to lead the package by a patch. Merging to
+`main` is the release, so it needs explicit owner approval.
+
 Keep the local plugin, sensitive-key setup and stdio MCPB supported, without
 automatic migration or a remote Claude Desktop bundle. Client caches may require
 reconnect or a new conversation, and installed skills need a plugin update after

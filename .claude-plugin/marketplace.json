@@ -10,7 +10,7 @@
       "name": "handigraphs-stats-api",
       "source": "./plugins/handigraphs-stats-api",
       "description": "Discover MLB and NHL stats, compare NHL shots prices and read your own Track results. Run MLB and NHL filters and save bounded research through a local MCP server.",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "author": {
         "name": "Handigraphs"
       }
@@ -19,7 +19,7 @@
       "name": "handigraphs-stats-api-hosted",
       "source": "./plugins/handigraphs-stats-api-hosted",
       "description": "Use the hosted Handigraphs MCP server for MLB and NHL research and your own Track results. Sign in with your Handigraphs account in the browser; no API key needed.",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "author": {
         "name": "Handigraphs"
       }

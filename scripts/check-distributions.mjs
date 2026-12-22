@@ -13,7 +13,18 @@ export const HOSTED_FILES = Object.freeze([
   ".codex-plugin/plugin.json", ".claude-plugin/plugin.json", ".mcp.json", "mcp.claude.json",
   "skills/query-handigraphs-stats/SKILL.md", "skills/query-handigraphs-stats/agents/openai.yaml",
   "skills/research-handigraphs-filters/SKILL.md", "skills/research-handigraphs-filters/agents/openai.yaml",
+  "skills/review-my-week/SKILL.md", "skills/review-my-week/agents/openai.yaml",
 ]);
+// Job skills stay short: one task, and sign-in help lives in the skills they point to.
+export const JOB_SKILLS = Object.freeze(["review-my-week"]);
+const BUSINESS_SKILLS = Object.freeze(["query-handigraphs-stats", "research-handigraphs-filters", ...JOB_SKILLS]);
+const JOB_SKILL_WORDS = 500;
+// Installed plugins only pick up skill changes when their version changes, so plugins may
+// run ahead of the npm package by a patch. The adapter and MCPB keep the package version.
+export function pluginVersionFits(plugin, packageVersion) {
+  const [a, b] = [plugin, packageVersion].map(value => /^(\d+)\.(\d+)\.(\d+)$/.exec(value ?? "")?.slice(1).map(Number));
+  return Boolean(a && b) && a[0] === b[0] && a[1] === b[1] && a[2] >= b[2];
+}
 const normalized = value => value.replaceAll("\r\n", "\n");
 export function businessWorkflow(skill) {
   const parts = normalized(skill).split("## Shared business workflow\n");
@@ -32,9 +43,8 @@ export async function readHostedDistribution() {
     }
     return result.sort();
   }
-  const names = ["query-handigraphs-stats", "research-handigraphs-filters"];
   const skills = {};
-  for (const name of names) skills[name] = {
+  for (const name of BUSINESS_SKILLS) skills[name] = {
     hosted: await readFile(`${root}/skills/${name}/SKILL.md`, "utf8"),
     local: await readFile(`plugins/handigraphs-stats-api/skills/${name}/SKILL.md`, "utf8"),
     interface: await readFile(`${root}/skills/${name}/agents/openai.yaml`, "utf8"),
@@ -46,12 +56,14 @@ export async function readHostedDistribution() {
 }
 export function validateHostedDistribution(value) {
   const { codexManifest, claudeManifest, codexMcp, claudeMcp, codexMarketplace, claudeMarketplace } = value;
-  assert.deepEqual(value.files, [...HOSTED_FILES].sort(), "hosted must contain only remote configs and two business skills");
+  assert.deepEqual(value.files, [...HOSTED_FILES].sort(), "hosted must contain only remote configs and three business skills");
+  const pluginVersion = value.claudeMarketplace.plugins[1].version;
+  assert.ok(pluginVersionFits(pluginVersion, value.version), "plugin version must match the package or lead it by a patch");
   for (const manifest of [codexManifest, claudeManifest]) {
     const allowed = ["name", "version", "description", "author", "homepage", "repository", "license", "keywords", "skills", "mcpServers",
       manifest === codexManifest ? "interface" : "displayName"];
     assert.deepEqual(Object.keys(manifest).sort(), allowed.sort(), "unexpected hosted manifest field");
-    assert.equal(manifest.name, HOSTED_PLUGIN); assert.equal(manifest.version, value.version);
+    assert.equal(manifest.name, HOSTED_PLUGIN); assert.equal(manifest.version, pluginVersion);
     assert.equal(manifest.skills, "./skills/");
     assert.match(manifest.description, /Hosted Handigraphs MCP server.*browser \(OAuth\); no API key/);
     assert.equal(manifest.userConfig, undefined);
@@ -72,15 +84,17 @@ export function validateHostedDistribution(value) {
   assert.deepEqual(codex.source, { source: "local", path: `./plugins/${HOSTED_PLUGIN}` });
   assert.deepEqual(codex.policy, { installation: "AVAILABLE", authentication: "ON_INSTALL" });
   assert.equal(codex.category, "Data"); assert.equal(claude.source, `./plugins/${HOSTED_PLUGIN}`);
-  assert.equal(claude.version, value.version);
   assert.match(claude.description, /hosted Handigraphs MCP server/i);
   assert.match(claude.description, /browser; no API key/);
-  assert.deepEqual(Object.keys(value.skills).sort(), ["query-handigraphs-stats", "research-handigraphs-filters"]);
+  assert.deepEqual(Object.keys(value.skills).sort(), [...BUSINESS_SKILLS].sort());
   for (const [name, skill] of Object.entries(value.skills)) {
     assert.match(skill.hosted, new RegExp(`^name: ${name}$`, "m"));
     assert.equal(businessWorkflow(skill.hosted), businessWorkflow(skill.local), "local/hosted business rules must not drift");
     assert.match(skill.hosted, /handigraphs-stats-hosted/);
-    assert.match(skill.hosted, /independent opt-in/);
+    if (JOB_SKILLS.includes(name)) {
+      for (const text of [skill.hosted, skill.local]) assert.ok(text.trim().split(/\s+/).length <= JOB_SKILL_WORDS, `${name} is too long`);
+      assert.match(skill.hosted, /follow Connection\s+in the bundled `query-handigraphs-stats` skill/);
+    } else assert.match(skill.hosted, /independent opt-in/);
     assert.match(skill.hosted, /never silently switch connections/i);
     assert.doesNotMatch(skill.hosted, /setup-handigraphs-stats-api|configure_api_key|user_config|HANDIGRAPHS_API_KEY/);
     assert.match(skill.interface, new RegExp(`\\$${name}`)); assert.match(skill.interface, /\(hosted\)/);
@@ -118,9 +132,12 @@ const researchSkill = await readFile(`${pluginRoot}/skills/research-handigraphs-
 const researchInterface = await readFile(`${pluginRoot}/skills/research-handigraphs-filters/agents/openai.yaml`, "utf8");
 const agentAudit = await readFile("scripts/audit-agent-sandbox.mjs", "utf8");
 
+const pluginVersion = claudeMarketplace.plugins[0]?.version;
+assert.ok(pluginVersionFits(pluginVersion, packageManifest.version));
+assert.equal(claudeMarketplace.plugins[1]?.version, pluginVersion);
 for (const manifest of [codexManifest, claudeManifest, bundleManifest]) {
   assert.equal(manifest.name, "handigraphs-stats-api");
-  assert.equal(manifest.version, packageManifest.version);
+  assert.equal(manifest.version, manifest === bundleManifest ? packageManifest.version : pluginVersion);
   assert.match(manifest.description, /save bounded research through a local MCP server/i);
 }
 
@@ -128,7 +145,6 @@ assert.equal(codexMarketplace.name, "handigraphs");
 assert.equal(codexMarketplace.plugins[0]?.source?.path, "./plugins/handigraphs-stats-api");
 assert.equal(claudeMarketplace.name, "handigraphs");
 assert.equal(claudeMarketplace.plugins[0]?.source, "./plugins/handigraphs-stats-api");
-assert.equal(claudeMarketplace.plugins[0]?.version, packageManifest.version);
 
 assert.equal(codexManifest.mcpServers, "./.mcp.json");
 assert.equal(claudeManifest.mcpServers, "./mcp.claude.json");

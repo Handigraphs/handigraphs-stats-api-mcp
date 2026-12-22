@@ -1,6 +1,6 @@
 {
   "name": "handigraphs-stats-api",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Discover MLB and NHL stats, compare NHL shots prices and read your own Track results. Run MLB and NHL filters and save bounded research through a local MCP server.",
   "author": {
     "name": "Handigraphs",
@@ -34,7 +34,7 @@
     "defaultPrompt": [
       "Connect my Handigraphs account.",
       "Compare today's MLB starters using live Handigraphs data.",
-      "Show which Handigraphs stats and splits are available.",
+      "Review my week: how did my tracked rules do?",
       "Research and test SOG filter ideas, then save the strongest supported candidate for me."
     ]
   },

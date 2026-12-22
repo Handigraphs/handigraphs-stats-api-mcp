@@ -1,5 +1,12 @@
 # Changelog
 
+## Plugins 0.5.1 - Unreleased
+
+- Ask your agent to review your week. The new `review-my-week` skill compares each
+  tracked rule's week with its record since it started, points out picks that were
+  never graded and rules that overlap, and suggests one next step. Plugins only:
+  the npm package and Desktop extension stay at 0.5.0.
+
 ## 0.5.0 - 2026-12-22
 
 - Read your own Track results: every tracked rule with its record and the win

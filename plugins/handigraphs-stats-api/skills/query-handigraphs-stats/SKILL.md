@@ -95,7 +95,9 @@ the same connection; a merged source change does not update its tool catalog.
 
 Use live discovery instead of guessing resource, metric, split, unit, or filter names.
 
-For NHL Recheck questions, Track results, saved filters, Angles tests or research-and-save requests,
+For the member's own Track results, use the bundled `review-my-week` skill.
+
+For NHL Recheck questions, saved filters, Angles tests or research-and-save requests,
 use the bundled `research-handigraphs-filters` skill. Its rules and units differ
 from the simple numeric query filters below. The agent tools can save account
 items and submit research when authorized; ordinary stats queries remain read-only.
