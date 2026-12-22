@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review My Week (hosted)"
+  short_description: "See how your tracked rules and bets did"
+  default_prompt: "Use $review-my-week to show how my tracked rules did this week."

@@ -1,6 +1,6 @@
 {
   "name": "handigraphs-stats-api-hosted",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Hosted Handigraphs MCP server for MLB and NHL research and your own Track results. Sign in with your Handigraphs account in the browser (OAuth); no API key or local setup.",
   "author": {
     "name": "Handigraphs",
@@ -32,7 +32,7 @@
     "privacyPolicyURL": "https://www.handigraphs.com/privacy",
     "termsOfServiceURL": "https://www.handigraphs.com/terms",
     "defaultPrompt": [
-      "Show me which Handigraphs stats and splits I can query.",
+      "Review my week: how did my tracked rules do?",
       "Compare MLB and NHL stats for tonight's games.",
       "Research filter ideas without saving unless I ask."
     ]

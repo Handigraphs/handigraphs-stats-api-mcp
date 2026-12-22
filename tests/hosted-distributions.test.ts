@@ -8,7 +8,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createServer } from '../src/server.js';
 
-const { readHostedDistribution, validateHostedDistribution, businessWorkflow } =
+const { readHostedDistribution, validateHostedDistribution, businessWorkflow, pluginVersionFits, JOB_SKILLS } =
   await import(pathToFileURL(resolve('scripts/check-distributions.mjs')).href);
 
 test('hosted plugin has distinct IDs, discovery-only HTTP configuration and available marketplace policy', async () => {
@@ -23,8 +23,14 @@ test('hosted plugin has distinct IDs, discovery-only HTTP configuration and avai
   assert.deepEqual(value.claudeMarketplace.plugins[0], {
     name: 'handigraphs-stats-api', source: './plugins/handigraphs-stats-api',
     description: 'Discover MLB and NHL stats, compare NHL shots prices and read your own Track results. Run MLB and NHL filters and save bounded research through a local MCP server.',
-    version: '0.5.0', author: { name: 'Handigraphs' },
+    version: '0.5.1', author: { name: 'Handigraphs' },
   });
+});
+
+test('plugins may lead the package by a patch, never by a minor version or behind it', () => {
+  for (const [plugin, fits] of [['0.5.0', true], ['0.5.1', true], ['0.4.9', false], ['0.6.0', false], ['1.5.0', false], ['0.5', false], [undefined, false]] as const)
+    assert.equal(pluginVersionFits(plugin, '0.5.0'), fits, String(plugin));
+  assert.equal(pluginVersionFits('0.5.0', '0.5.1'), false);
 });
 
 test('unsafe transport, credential, setup, identity and marketplace-policy mutations fail offline', async () => {
@@ -47,14 +53,20 @@ test('unsafe transport, credential, setup, identity and marketplace-policy mutat
     (v: any) => { v.codexMarketplace.plugins[1].source.path = '../other'; },
     (v: any) => { v.skills['query-handigraphs-stats'].hosted += '\nCall configure_api_key for OAuth failures.\n'; },
     (v: any) => { v.skills['research-handigraphs-filters'].hosted = v.skills['research-handigraphs-filters'].hosted.replace('at most five', 'at most fifty'); },
+    (v: any) => { v.skills['review-my-week'].hosted = v.skills['review-my-week'].hosted.replace('Never guess a result', 'Guess a result'); },
+    (v: any) => { for (const kind of ['hosted', 'local']) v.skills['review-my-week'][kind] += ' word'.repeat(100); },
+    (v: any) => { delete v.skills['review-my-week']; },
+    (v: any) => { v.claudeManifest.version = v.version; },
+    (v: any) => { for (const item of [v.claudeManifest, v.codexManifest, v.claudeMarketplace.plugins[1]]) item.version = '0.6.0'; },
   ];
   for (const mutate of mutations) { const value = structuredClone(good); mutate(value); assert.throws(() => validateHostedDistribution(value)); }
 });
 
 test('transport-specific skills preserve the exact common business workflow and safeguards', async () => {
   const { skills } = await readHostedDistribution();
-  for (const skill of Object.values(skills) as any[]) {
+  for (const [name, skill] of Object.entries(skills) as any[]) {
     assert.equal(businessWorkflow(skill.hosted), businessWorkflow(skill.local));
+    if (JOB_SKILLS.includes(name)) continue;
     assert.match(skill.hosted, /browser OAuth/); assert.match(skill.hosted, /independent opt-in/);
     assert.match(skill.hosted, /Never approve broader scopes automatically/);
     assert.match(skill.hosted, /Do not fall back to an API key/);
@@ -69,6 +81,10 @@ test('transport-specific skills preserve the exact common business workflow and 
   assert.doesNotMatch(JSON.stringify({ description, keywords }), /\b(tennis|atp|wta)\b/i);
   const distribution = await readHostedDistribution();
   assert.doesNotMatch(JSON.stringify(distribution), /\b(tennis|atp|wta)\b/i);
+  const week = businessWorkflow(skills['review-my-week'].hosted);
+  for (const rule of [/list_tracked_rules/, /list_tracked_entries/, /get_tracked_rule/, /needed rate, never with 50%/,
+    /never combined/, /One week never decides a rule/, /never recalculate/, /Never suggest tonight's bets, bigger stakes/,
+    /wait for a yes/, /Only the member can change tracking/]) assert.match(week, rule);
   const research = businessWorkflow(skills['research-handigraphs-filters'].hosted);
   for (const rule of [/Research alone does\s+not authorize saving/, /explicit user confirmation before replacing/,
     /at most five attempted submissions/, /not rotate keys, grants/, /operation_id/, /identical\s+request/,
@@ -80,8 +96,9 @@ test('local secret configuration, masked setup and Desktop extension snapshots r
   const hashes: Record<string, string> = {
     'plugins/handigraphs-stats-api/.mcp.json': '7cacb694181825399b58c9a154a16b81889f393c3b987e9906a7864eb6d556c0',
     'plugins/handigraphs-stats-api/mcp.claude.json': 'd554dc2ff9922956a32fa8e053797ae77abf58ac374c2a82766ad7334750dbc4',
-    'plugins/handigraphs-stats-api/.codex-plugin/plugin.json': 'a7b0709ced688672b38e56868724f42399e7ddfd0df57072e7018acec3a4dedf',
-    'plugins/handigraphs-stats-api/.claude-plugin/plugin.json': '312ffc9b6461934425570a340e5b8567f2a667a15e72b87eb06cd6ffb4e17e4a',
+    // Plugin version and one starter prompt changed. Secret configuration is unchanged.
+    'plugins/handigraphs-stats-api/.codex-plugin/plugin.json': 'e2fb55f047e477fe5edbca5e4a114f9e62f0795ba9392f257023ec6ce6f1f90d',
+    'plugins/handigraphs-stats-api/.claude-plugin/plugin.json': 'cc02a691b1d23ae1c6649679a936664abe67b3b4d4248121712c7ee3383955ab',
     // Version and member-facing copy changed. Secret configuration is unchanged.
     'mcpb/manifest.json': '54bf66dd837861c230405a85ad2228019a1979e5febb8ed080880f83dcadf242',
     'plugins/handigraphs-stats-api/skills/setup-handigraphs-stats-api/SKILL.md': 'a244cb7ee29d4b6c1ecba883eb7e887c8be5dd584b6a8bd80dfa0f7af253dfa9',

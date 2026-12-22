@@ -74,6 +74,8 @@ These three read-only tools need an API that advertises the Track operations
 (REST 1.33.0). They return only the signed-in member's own results, with the
 same figures as the website.
 
+- “Review my week” uses the plugin's `review-my-week` skill: each rule's week next to
+  its record since it started, picks that never got graded, and one next step.
 - “How are my tracked rules doing?” uses `list_tracked_rules`.
 - “What changed in this rule?” passes a rule `id` as `rule_id` to `get_tracked_rule`.
 - “Which picks lost this week?” uses `list_tracked_entries` with
@@ -115,7 +117,7 @@ and reconnecting.
 | Hosted | `handigraphs-stats-api-hosted` / `handigraphs-stats-hosted` | Browser OAuth with independent consent | Available and recommended. |
 | Local | `handigraphs-stats-api` / `handigraphs-stats` | Existing personal key and secure local setup | Supported. Update to 0.5.0 for Track results. |
 
-Hosted plugin files contain only HTTP URL configuration and two business
+Hosted plugin files contain only HTTP URL configuration and three business
 skills; they include no key placeholder, local setup helper or secret setting.
 The same shared handlers, tool descriptions, owned objects and account-wide budgets
 apply to both transports; only local Codex adds its key setup tool. Local keys and
