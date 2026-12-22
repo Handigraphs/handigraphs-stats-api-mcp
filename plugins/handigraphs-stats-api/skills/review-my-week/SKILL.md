@@ -50,7 +50,7 @@ Under 200 words, in this order:
    "Nov 9–15: 20-9. Won 69.0%. Needed 71.6%. Down 1.4 units."
 2. A table: Rule, This week (record, units), Since it started (record, won,
    needed), Verdict. Show the six rules that moved the most units and say how many
-   you left out. Use the market and side when names repeat. Verdicts: Ahead or Behind (gap bigger than luck), Slightly
+   others had picks. Use the market and side when names repeat. Verdicts: Ahead or Behind (gap bigger than luck), Slightly
    ahead or Slightly behind (could be luck), Too early, Not graded.
 3. Up to three things that stood out, each with its count.
 4. One next step, as a question. Take the first that fits: fix a rule that isn't
