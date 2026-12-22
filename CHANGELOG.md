@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 - 2026-12-22
 
 - Read your own Track results: every tracked rule with its record and the win
   rate its prices needed, one rule by version, and the picks and bets behind them.
