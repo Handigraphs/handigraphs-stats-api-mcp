@@ -113,7 +113,7 @@ and reconnecting.
 | Choice | Plugin / server identity | Authentication | Status |
 | --- | --- | --- | --- |
 | Hosted | `handigraphs-stats-api-hosted` / `handigraphs-stats-hosted` | Browser OAuth with independent consent | Available and recommended. |
-| Local | `handigraphs-stats-api` / `handigraphs-stats` | Existing personal key and secure local setup | Supported. Update to 0.4.0 for NHL Recheck. |
+| Local | `handigraphs-stats-api` / `handigraphs-stats` | Existing personal key and secure local setup | Supported. Update to 0.5.0 for Track results. |
 
 Hosted plugin files contain only HTTP URL configuration and two business
 skills; they include no key placeholder, local setup helper or secret setting.

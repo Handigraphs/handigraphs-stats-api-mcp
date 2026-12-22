@@ -39,7 +39,7 @@ test("disabled sports stay out of tool schemas and warm catalog metadata", async
 test("legacy stats tools remain usable on an old server and preserve compact uncached pagination", async (t) => {
   const api = await startMockApi(); t.after(() => api.close());
   const connection = await connectedClient(api.baseUrl); t.after(() => connection.close());
-  assert.equal(connection.client.getServerVersion()?.version, "0.4.0");
+  assert.equal(connection.client.getServerVersion()?.version, "0.5.0");
   assert.deepEqual((await connection.client.listTools()).tools.map((tool) => tool.name), ["list_resources", "describe_resource", "query_stats", ...agentNames, ...actionNames, "get_slate_brief", "get_game_odds", "get_goalie_status", "get_injury_updates"]);
   const unavailable = await connection.client.callTool({ name: "list_saved_filters", arguments: {} });
   assert.equal(unavailable.isError, true);
