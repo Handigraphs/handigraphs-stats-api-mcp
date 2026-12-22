@@ -15,8 +15,9 @@ observed and passed on app `3dd38c34` / MCP `a2909a6e` (validated record sha256
 only by a stray gitlink on app main, removed in `b38cc79e` with no runtime change.
 The owner (cjbuskey) chose a recorded sign-off over another campaign. That record
 is preserved verbatim in [the historical acceptance](owner-acceptance-2026-10-24.json).
-The current [NHL Recheck acceptance](nhl-recheck-acceptance.md) covers API 1.30.0
-and MCP 0.4.0. The [previous record](owner-acceptance-2026-11-15-nhl-availability.json) covers completed
+The current [Track reads acceptance](track-reads-acceptance.md) covers API 1.34.0
+and tool catalog `track-reads-v1`. The [NHL Recheck acceptance](nhl-recheck-acceptance.md)
+is preserved in [its dated record](owner-acceptance-2026-12-21-nhl-recheck.json). The [record before it](owner-acceptance-2026-11-15-nhl-availability.json) covers completed
 [NHL availability and game-cap acceptance](nhl-availability-acceptance.md), spanning
 app `a9c7bd9379b1862ebf105dca58558a042ed24fdd` (contract `1.27.0`) and hosted MCP
 `4a42f1a6ca5f6b50f4940206fa90ccbf0ecf95c4`. Its merge requires the owner's explicit
@@ -60,9 +61,9 @@ approval issue, sandbox releases or app main. They require all of:
    fails closed and needs a new owner decision.
 4. The native GitHub `production` environment approval, rechecked after the wait.
 
-The Recheck record uses the official SDK with Chromium and local stdio. The
-native client versions are historical. It covers one synthetic owner, including
-revocation and removal. Positive quote changes are fixture-only.
+The Track record uses ChatGPT with browser OAuth for one owner account. The
+native client versions are historical. It names the reads that were not repeated
+live on that build.
 The private PR-09 interface below is retained for reference and future releases.
 
 
