@@ -15,7 +15,7 @@ Desktop MCPB, and attaches it. Merging source does not publish a package.
 3. In a separately approved release change, align package/lock versions,
    `src/version.ts`, the local and hosted plugin manifests, Claude
    marketplace versions and MCPB manifest. The Codex marketplace has no version field.
-   Check 27 shared tools, hosted prop evidence and the separate local setup tool.
+   Check 30 shared tools, hosted prop evidence and the separate local setup tool.
 4. Move the Unreleased notes to a dated 0.4.0 heading only when preparing publication.
 5. Run the complete profile on Node 22:
 

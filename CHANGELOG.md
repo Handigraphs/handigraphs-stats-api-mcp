@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Read your own Track results: every tracked rule with its record and the win
+  rate its prices needed, one rule by version, and the picks and bets behind them.
+  Requires an API that advertises the Track operations.
+
 ## 0.4.0 - 2026-12-21
 
 - Check an NHL shots pick from publication or from a personal bookmark.
