@@ -55,10 +55,10 @@ export async function auditAgentReads(client) {
     const value = await read("describe_filter_capabilities", { table });
     assert.equal(value.table, table, "Capability table mismatch");
     assert.ok(Array.isArray(value.permissions), "Missing permissions");
-    assert.ok(value.operations && typeof value.operations === "object", "Missing operations");
+    assert.ok(value.unavailable_tools && typeof value.unavailable_tools === "object", "Missing tool availability");
     capabilities.push({ table, filter_write: value.permissions.includes("filters:write"),
       research_run: value.permissions.includes("research:run"),
-      submission_available: value.operations.jobs_submit?.available === true });
+      submission_available: !("start_filter_research" in value.unavailable_tools) });
   }
   const filters = await read("list_saved_filters", { page_size: 1 });
   const ideas = await read("list_saved_research", { page_size: 1 });

@@ -6,17 +6,17 @@ import type { StatsApiHttpClient, JsonResponse } from "./http.js";
 export const PROP_MARKET_HELP = 'Use prop_evidence.markets[].key from describe_resource({ sport: "nhl", resource: "skaters" }). For example, skater_shots_on_goal.';
 
 export const propEvidenceSchema = z.object({
-  market: z.string().trim().min(1).max(80).describe(PROP_MARKET_HELP),
+  market: z.string().trim().min(1).max(80).describe("A market key such as skater_shots_on_goal or goalie_saves. An unknown key returns the full list."),
   player_ids: z.array(z.string().regex(/^[1-9][0-9]{0,9}$/)).min(1).max(5)
     .refine((ids) => new Set(ids).size === ids.length, "Player IDs must be unique."),
   line: z.number().finite().min(0).max(1000).optional(),
   side: z.enum(["over", "under", "both"]).optional(),
-  sections: z.array(z.string().regex(/^[a-z_]{1,40}$/).describe("Use sections from live prop_evidence discovery; refresh/reconnect if a cached client schema still restricts sections.")).min(1).max(5)
+  sections: z.array(z.string().regex(/^[a-z_]{1,40}$/).describe("hit_rates, odds, matchup, game_logs or opponent_recent.")).min(1).max(5)
     .refine((items) => new Set(items).size === items.length, "Sections must be unique.").optional(),
   log_limit: z.number().int().min(1).max(10).optional()
-    .describe("Default five. Keep five for slate shortlists; use more only when the user requests extended logs."),
+    .describe("Default five."),
   include_season: z.boolean().optional()
-    .describe("Use true to check the exact-line season baseline. It overlaps the recent sample; omit unneeded game_logs to stay compact."),
+    .describe("Adds the season record at the same line. It includes the recent games."),
 }).strict();
 
 // Servers before REST contract 1.22.0 advertise only these sections.

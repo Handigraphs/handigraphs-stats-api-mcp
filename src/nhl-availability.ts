@@ -1,11 +1,13 @@
 import { z } from "zod";
+import { compactInjurySlate } from "./answer-compact.js";
 import { object, type DiscoveryClient } from "./discovery.js";
 import { ToolInputError, UpstreamError } from "./errors.js";
 import type { StatsApiHttpClient } from "./http.js";
+import { isoDate } from "./schemas.js";
 
 export const NHL_AVAILABILITY_PAGE_BYTES = 3584;
 
-const date = z.iso.date();
+const date = isoDate();
 const leagueGameId = z.string().regex(/^[1-9][0-9]{0,9}$/);
 const cursor = z.string().min(1).max(2048);
 
@@ -17,11 +19,11 @@ export const nhlAvailabilityTools = [
     responseSchema: "nhl-goalie-status-v1",
     items: "games",
     sizeHelp: "Reduce page_size or request one league_game_id.",
-    description: "Read stored NHL pregame starter observations for an Eastern date. Frozen Gamecenter projections and latest RotoWire observations have separate clocks. Confirmed means the provider explicitly reported confirmation. Use league_game_id for one game. page_size (1 to 4, default 2) is an upper bound: advertised adaptive pages keep whole games within the byte budget and disclose returned/remaining/byte_limited. Follow next_cursor with the SAME date and requested page_size until null; do not shrink that selector while continuing. An intrinsically oversized game remains an explicit error. No automatic retries.",
+    description: "Read tonight's listed NHL starting goalies for an Eastern date. Confirmed means the provider said so; otherwise say listed. The frozen GameCenter projection and the latest RotoWire report have separate times. Use league_game_id for one game. Otherwise follow next_cursor with the same date and page_size (1 to 4, default 2); a page may hold fewer games.",
     inputSchema: z.object({
       date,
       league_game_id: leagueGameId.optional(),
-      page_size: z.number().int().min(1).max(4).optional().describe('Maximum games per page; byte limits may return fewer. Follow next_cursor with this same requested value.'),
+      page_size: z.number().int().min(1).max(4).optional(),
       cursor: cursor.optional(),
     }).strict(),
   },
@@ -32,7 +34,7 @@ export const nhlAvailabilityTools = [
     responseSchema: "nhl-injury-updates-v1",
     items: "players",
     sizeHelp: "Reduce page_size or request one side.",
-    description: "Read named Daily Faceoff NHL injury flags. With slate discovery support, send date only for all-game coverage and a page of flags ordered by goalie/GTD/key-player importance (page_size 1-100). Follow next_cursor with identical selectors; coverage reports omitted/unavailable data. Use league_game_id for a focused legacy page (1-12) and optional side. These are team-page reports, never game-specific clearance. Stale GTDs remain visible; check source_updated_at, observed_at and coverage. Do not call once per game merely to validate the slate.",
+    description: "Read NHL injury flags from Daily Faceoff team pages. Send only the date for the whole slate in one call, goalies and key players first (page_size 1 to 100). In teams, a report marked stale, partial or unavailable means a missing player there proves nothing. Use league_game_id, and side if needed, for one game (page_size up to 12). Follow next_cursor with the same arguments. These are team-page reports, never clearance to play.",
     inputSchema: z.object({
       date,
       league_game_id: leagueGameId.optional(),
@@ -99,5 +101,5 @@ export async function readNhlAvailability(
         detail: 'The adaptive goalie page has inconsistent counts or continuation. No retry occurred.' });
     }
   }
-  return page;
+  return slate ? compactInjurySlate(page) : page;
 }

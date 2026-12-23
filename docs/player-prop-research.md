@@ -31,10 +31,9 @@ Candidate injury.match is listed/not_listed/unknown in a specific team report;
 flagged is true/false/null accordingly. Freshness is separate; not_listed never
 means medically cleared. Partial reports/unresolved identities remain unknown.
 Bounded named teammate_flags are report facts, not usage impacts. Check omitted
-counts and use the returned drill-down, or date-only get_injury_updates for full
-slate paging. Shared game/player/statistical_outcome_group IDs help compare
-selections across calls; they are not correlation estimates, independence claims,
-or proof of identical bookmaker settlement. Keep distinct market/source families.
+counts and use date-only get_injury_updates for full slate paging. The REST page also
+has game/player/statistical_outcome_group IDs; the MCP answer leaves them out because
+leads already show the game and player. Keep distinct market/source families.
 
 Qualified candidates are research, not probabilities or EV. For a custom shots screen, discover compact skater
 definitions once, then compare recent volume and season opponent ranks.

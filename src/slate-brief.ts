@@ -1,23 +1,25 @@
 import { z } from "zod";
+import { compactSlate } from "./answer-compact.js";
 import { object, type DiscoveryClient } from "./discovery.js";
 import { ToolInputError, UpstreamError } from "./errors.js";
 import type { StatsApiHttpClient } from "./http.js";
+import { isoDate } from "./schemas.js";
 
 const PATH = "/api/v1/nhl/slate-brief";
 export const SLATE_BRIEF_BYTES = 32768;
-export const SLATE_BRIEF_DESCRIPTION = "Start broad tonight NHL research here. For a top N request use advertised v4 view=shortlist and candidate_limit=N: the complete covered eligible player-market pool is ranked by season observed hit rate minus quoted break-even, with one market per player globally. This historical screening order is not probability, EV or a betting-value model. Shortlist defaults to context-light; shared team_contexts are always included for its ordered flat candidates. view=research retains round-robin market browsing and all alternatives. Research first pages default to game/goalie/injury context, continuations omit it. candidate_limit is an upper bound; check coverage.returned/byte_limited/remaining and next_cursor. Advertised max_candidates_per_game optionally caps the whole shortlist after player dedup; default uncapped, rank is selected order and pool_rank is uncapped order. This controls concentration, not correlation or risk. Follow next_cursor with identical date, view, markets, limit, game cap, prices and pregame_only; never claim a partial research pool is the global top N. Snapshots expire180s/eight newer snapshots; no automatic restart. Injury matched_known_entry is separate from overall listed/not_listed/unknown and unresolved report identities: never medical clearance. Read shared reported_players as team facts, excluding the candidate itself for teammate interpretation; no usage effects. Relationship IDs do not certify correlation or bookmaker settlement equivalence. Preserve source/quote clocks, started/stale status and coverage warnings. Existing price/sample gates remain -250 to +300, 8 recent/10 season skater games or 5/5 goalie starts, recent observed rate >= break-even +10pp, season >= break-even. Overlapping samples are not forecasts. Out/IR/GTD and unconfirmed save starters do not qualify. Do not pad a top five. Older APIs retain v3 paging and v2/legacy representations; explicit unsupported view is rejected. Eastern today/regular season only, <=12/page and <=32KiB complete result. No generation, saves or bets.";
+export const SLATE_BRIEF_DESCRIPTION = "Start here for tonight's NHL prop leads. One call returns prices, recent and season records, matchup and injury flags. For a top N, use view=\"shortlist\" and candidate_limit=N: every eligible prop is ranked by season hit rate minus break-even, one per player. view=\"research\" browses all markets. Follow next_cursor with the same arguments; a snapshot lasts 3 minutes. Tonight only, regular season. Hit rates describe past games, not the chance of winning. Injury not_listed is not medical clearance, and listed goalies are not confirmed. Never pad a short list.";
 export const slateBriefSchema = z.object({
-  sport: z.literal("nhl"), date: z.iso.date(),
+  sport: z.literal("nhl"), date: isoDate(),
   markets: z.array(z.string().regex(/^[a-z0-9_]{1,80}$/)).min(1).max(10)
     .refine(items => new Set(items).size === items.length, "Markets must be unique.").optional(),
-  candidate_limit: z.number().int().min(1).max(12).optional().describe('Upper bound, not a promised count. Check coverage.returned/byte_limited/remaining and next_cursor; follow it with unchanged selectors for more.'),
-  max_candidates_per_game: z.number().int().min(1).max(12).optional().describe('Advertised v4 shortlist only. Optional cap across the whole frozen list after player dedup, not per page. Default uncapped. rank is selected order; pool_rank is original uncapped order.'),
-  view: z.enum(['research', 'shortlist']).optional().describe('V4 only. Use shortlist for top N from the complete eligible pool; season-gap order and one market/player globally. Defaults research.'),
-  price_min: z.number().int().min(-100000).max(100000).optional().describe('V2+. Explicit custom research lower price bound; default -250. Do not loosen automatically to fill a list.'),
-  price_max: z.number().int().min(-100000).max(100000).optional().describe('V2+. Explicit custom research upper price bound; default +300.'),
-  cursor: z.string().min(1).max(2048).optional().describe('V3+. Follow next_cursor with unchanged selection controls, including an explicit game cap. No automatic restart after expiry.'),
-  include_context: z.boolean().optional().describe('V3+. First research page defaults true; v4 shortlist and continuations default false. May change while paging.'),
-  pregame_only: z.boolean().optional().describe('V3+. Default true. False includes all slate game context; snapshot scope stays fixed while paging.'),
+  candidate_limit: z.number().int().min(1).max(12).optional().describe("The most leads on a page. coverage.remaining and next_cursor show whether there are more."),
+  max_candidates_per_game: z.number().int().min(1).max(12).optional().describe("Shortlist only: the most leads from one game across the whole list."),
+  view: z.enum(['research', 'shortlist']).optional().describe("Use shortlist for the best N. Default research."),
+  price_min: z.number().int().min(-100000).max(100000).optional().describe("Lowest American price, default -250. Never loosen it to fill a list."),
+  price_max: z.number().int().min(-100000).max(100000).optional().describe("Highest American price, default +300."),
+  cursor: z.string().min(1).max(2048).optional().describe("next_cursor from the last page. Start again without it after it expires."),
+  include_context: z.boolean().optional().describe("Adds every game's odds, goalies and injuries. Default false for a shortlist."),
+  pregame_only: z.boolean().optional().describe("Default true: only games that have not started."),
 }).strict();
 
 export async function readSlateBrief(http: StatsApiHttpClient, discovery: DiscoveryClient, input: unknown) {
@@ -139,5 +141,5 @@ export async function readSlateBrief(http: StatsApiHttpClient, discovery: Discov
       }
     }
   }
-  return response.json;
+  return v4 ? compactSlate(response.json) : response.json;
 }
