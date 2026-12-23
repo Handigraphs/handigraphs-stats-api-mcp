@@ -1,0 +1,4 @@
+interface:
+  display_name: "Check This Bet (hosted)"
+  short_description: "The case for and against one NHL bet"
+  default_prompt: "Use $check-this-bet on a shots prop I am considering tonight."
