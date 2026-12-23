@@ -149,7 +149,7 @@
     },
     {
       "name": "get_slate_brief",
-      "description": "Start here for tonight's NHL prop leads, and answer from this one call. Each lead has its price, recent and season records, matchup and injury flag, so don't look leads up with other tools. For a top N, use candidate_limit=N: every eligible prop is ranked by season hit rate minus break-even, one per player. Name a stat with markets. view=\"research\" browses all markets. If the member wants more, follow next_cursor with the same arguments within 3 minutes. Tonight only, regular season. Hit rates describe past games, not the chance of winning. Injury not_listed is not medical clearance, and listed goalies are not confirmed. Never pad a short list."
+      "description": "Start here for tonight's NHL prop leads, and answer from this one call. Each lead has its price, recent and season records, matchup and injury flag, so don't look leads up with other tools. For a top N, use candidate_limit=N: every eligible prop is ranked by season hit rate minus break-even, one per player. Name a stat with markets. view=\"research\" browses all markets. If the member wants more, follow next_cursor with the same arguments within 3 minutes. Tonight only, regular season. Hit rates describe past games, not the chance of winning. Injury not_listed is not medical clearance, and listed goalies are not confirmed. Never pad a short list. No leads is an answer: say why and stop."
     }
   ],
   "keywords": [

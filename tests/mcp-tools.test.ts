@@ -28,7 +28,7 @@ test("disabled sports stay out of tool schemas and warm catalog metadata", async
   for (let pass = 0; pass < 2; pass++) {
     const result = await client.callTool({ name: "list_resources", arguments: {} });
     assert.equal(result.isError, undefined);
-    assert.match(JSON.stringify(result), /one-call-leads-v1/);
+    assert.match(JSON.stringify(result), /stop-signals-v1/);
     assert.doesNotMatch(JSON.stringify(result), /tennis|\b(?:atp|wta)\b/i);
     const denied = await client.callTool({ name: "query_stats", arguments: { sport: "tennis", resource: "players", tour: "wta" } });
     assert.equal(denied.isError, true);

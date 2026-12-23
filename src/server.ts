@@ -14,7 +14,7 @@ import { readSlateBrief, slateBriefSchema, SLATE_BRIEF_BYTES, SLATE_BRIEF_DESCRI
 import { AgentReadClient, agentReadTools } from "./agent-read.js";
 import { AgentActionClient, agentActionTools } from "./agent-actions.js";
 import { object } from "./discovery.js";
-import { compactPropScreen, invocablePropEvidenceSections, propEvidenceSchema, readPropEvidence } from "./prop-evidence.js";
+import { compactPropScreen, invocablePropEvidenceSections, propEvidenceSchema, readPropEvidence, withNextStep } from "./prop-evidence.js";
 import { GAMECENTER_PAGE_BYTES } from "./gamecenter-compact.js";
 import { GAME_ODDS_DESCRIPTION, GAME_ODDS_PAGE_BYTES, GAME_ODDS_PAGE_HELP, gameOddsSchema, readGameOdds } from "./game-odds.js";
 import { NHL_AVAILABILITY_PAGE_BYTES, nhlAvailabilityTools, readNhlAvailability } from "./nhl-availability.js";
@@ -75,8 +75,9 @@ export interface ServerDependencies {
 export const INSTRUCTIONS = [
   "Use the fewest calls that answer the question, then stop.",
   "Tonight's NHL prop leads take one get_slate_brief call: answer from it, then offer to check one player.",
-  "To check one bet, start with get_player_prop_evidence: it has the record, price and matchup.",
-  "Look up another player, game or price only when the member asks about it.",
+  "To check one bet, make one get_player_prop_evidence call: it has the record, price, matchup and recent games. Answer from it.",
+  "No leads or no price is an answer: say why, and don't rebuild it from other tools.",
+  "Look up another player, game or price only when asked.",
   "Don't list or describe resources unless you need a name you don't have.",
 ].join(" ");
 
@@ -87,7 +88,7 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
   const agent = new AgentReadClient(http, discovery, secrets);
   const actions = new AgentActionClient(http, discovery);
   const revision = process.env.HEROKU_SLUG_COMMIT ?? process.env.SOURCE_VERSION;
-  const runtime = { adapter_version: SERVER_VERSION, tool_catalog_revision: "one-call-leads-v1",
+  const runtime = { adapter_version: SERVER_VERSION, tool_catalog_revision: "stop-signals-v1",
     build_sha: revision && /^[a-f0-9]{40}$/.test(revision) ? revision : null,
     prop_evidence_tool: dependencies.enablePropEvidence === true, slate_brief_tool: true,
     catalog_refresh: "If discovery advertises sections missing from your tool schema, refresh tools or reconnect this same connection." };
@@ -214,12 +215,12 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
 
   if (dependencies.enablePropEvidence) {
     server.registerTool("get_player_prop_evidence", {
-      description: "Check exact NHL prop lines for players the member names: recent and season hit rates, the latest stored price and the opponent matchup, for up to five players in one market. For a priced bet send line, side, include_season=true and sections [\"hit_rates\",\"odds\",\"matchup\"]. matchup ranks the opponent for that side; opponent_recent is what the position did against them lately. Add game_logs or opponent_recent only in a follow-up. If the answer is too large, use fewer players or sections. For goalie_saves also check get_goalie_status. A hit rate is not the chance of winning.",
+      description: "Check exact NHL prop lines for players the member names: recent and season hit rates, the latest stored price and the opponent matchup, for up to five players in one market. For a priced bet send line, side, include_season=true and sections [\"hit_rates\",\"odds\",\"matchup\",\"game_logs\"], then answer from that one call. A skater's game_logs include ice time and attempts. matchup ranks the opponent for that side; opponent_recent, for a follow-up, is what the position did against them lately. If the answer is too large, use fewer players or sections. For goalie_saves also check get_goalie_status. A hit rate is not the chance of winning.",
       inputSchema: propEvidenceSchema,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     }, (input) => handler(secrets, async () => {
       const response = await readPropEvidence(http, discovery, input);
-      return success(response.json, response.metadata);
+      return success(withNextStep(response.json), response.metadata);
     }));
   }
 

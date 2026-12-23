@@ -7,7 +7,7 @@ import { isoDate } from "./schemas.js";
 
 const PATH = "/api/v1/nhl/slate-brief";
 export const SLATE_BRIEF_BYTES = 32768;
-export const SLATE_BRIEF_DESCRIPTION = "Start here for tonight's NHL prop leads, and answer from this one call. Each lead has its price, recent and season records, matchup and injury flag, so don't look leads up with other tools. For a top N, use candidate_limit=N: every eligible prop is ranked by season hit rate minus break-even, one per player. Name a stat with markets. view=\"research\" browses all markets. If the member wants more, follow next_cursor with the same arguments within 3 minutes. Tonight only, regular season. Hit rates describe past games, not the chance of winning. Injury not_listed is not medical clearance, and listed goalies are not confirmed. Never pad a short list.";
+export const SLATE_BRIEF_DESCRIPTION = "Start here for tonight's NHL prop leads, and answer from this one call. Each lead has its price, recent and season records, matchup and injury flag, so don't look leads up with other tools. For a top N, use candidate_limit=N: every eligible prop is ranked by season hit rate minus break-even, one per player. Name a stat with markets. view=\"research\" browses all markets. If the member wants more, follow next_cursor with the same arguments within 3 minutes. Tonight only, regular season. Hit rates describe past games, not the chance of winning. Injury not_listed is not medical clearance, and listed goalies are not confirmed. Never pad a short list. No leads is an answer: say why and stop.";
 export const slateBriefSchema = z.object({
   sport: z.literal("nhl"), date: isoDate(),
   markets: z.array(z.string().regex(/^[a-z0-9_]{1,80}$/)).min(1).max(10)

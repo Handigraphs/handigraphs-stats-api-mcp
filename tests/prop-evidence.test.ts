@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { withNextStep } from "../src/prop-evidence.js";
 import { createServer } from "../src/server.js";
 import { startMockApi } from "./mock-api.js";
 
@@ -201,6 +202,7 @@ test("one evidence call forwards the matchup and opponent-recent sections the se
   const { api, client } = await fixture(t);
   const tool = (await client.listTools()).tools.find(item => item.name === "get_player_prop_evidence")!;
   assert.match(tool.description!, /matchup ranks the opponent for that side/);
+  assert.match(tool.description!, /\["hit_rates","odds","matchup","game_logs"\], then answer from that one call/);
   assert.match(tool.description!, /opponent_recent/);
   assert.ok(Buffer.byteLength(JSON.stringify(tool), "utf8") <= 2500);
   const result = await client.callTool({ name: "get_player_prop_evidence", arguments: packet });
@@ -208,6 +210,31 @@ test("one evidence call forwards the matchup and opponent-recent sections the se
   const reads = api.requests.filter(item => item.authorization !== undefined);
   assert.equal(reads.length, 1);
   assert.deepEqual(JSON.parse(reads[0]!.body!), packet);
+});
+
+test("a checked bet leads with when to stop, and other sections do not", async (t) => {
+  const { client } = await fixture(t);
+  const result = await client.callTool({ name: "get_player_prop_evidence", arguments: request });
+  const answer = (result.structuredContent as { response: Record<string, any> }).response;
+  assert.equal(Object.keys(answer)[0], "next_step");
+  assert.match(answer.next_step, /^Answer now\./);
+  assert.match(answer.next_step, /re-cut these same games, .* unless the member asked for a full breakdown\./);
+  assert.doesNotMatch(answer.next_step, /no price/);
+  assert.match(answer.next_step, /If the member asks about recent ice time or attempts, add game_logs here\./, "this answer has no games yet");
+  assert.equal(answer.data[0].hit_rates.recent.hits, 7, "the evidence itself is unchanged");
+
+  const row = { player_id: "1", line: 2.5, hit_rates: { status: "available" } };
+  const old = withNextStep({ market: "skater_shots_on_goal", data: [{ ...row, odds: { over: { status: "stale_quote" } } }] });
+  assert.match(String(old.next_step), /Where odds has no price, say why, use the member's price if they gave one, and don't look for another\./);
+  const full = withNextStep({ market: "skater_shots_on_goal", data: [{ ...row, game_logs: { status: "available", rows: [] } }] });
+  assert.doesNotMatch(String(full.next_step), /game_logs|no price/);
+  const goalie = withNextStep({ market: "goalie_saves", data: [row] });
+  assert.match(String(goalie.next_step), /^Check once with get_goalie_status that the goalie is listed to start, then answer\./);
+  assert.doesNotMatch(String(goalie.next_step), /ice time/);
+  // A follow-up for logs, or a price alone, isn't a finished check.
+  for (const data of [[{ player_id: "1", game_logs: {} }], [{ player_id: "1", odds: { over: { status: "available" } } }], []]) {
+    assert.deepEqual(withNextStep({ market: "skater_shots_on_goal", data }), { market: "skater_shots_on_goal", data });
+  }
 });
 
 for (const mode of ["three_sections", "legacy_sections"]) {

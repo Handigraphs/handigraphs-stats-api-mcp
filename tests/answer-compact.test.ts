@@ -57,16 +57,41 @@ test("a slate lead keeps every fact a member sees and drops repeats and server d
   assert.ok(size({ next_step, how_to_read }) < 400);
 });
 
-test("a page of leads tells the agent it can answer now, and an empty page does not", () => {
+test("a page of leads tells the agent it can answer now", () => {
   const answer = compactSlate(structuredClone(slate)) as any;
   assert.deepEqual(Object.keys(answer).slice(0, 2), ["next_step", "how_to_read"], "read before the leads");
   assert.match(answer.next_step, /Answer from this page/);
   assert.match(answer.next_step, /don't look leads up one by one/);
   assert.match(answer.how_to_read, /1 helps it most, 32 least/);
-  const none = compactSlate({ ...structuredClone(slate), candidates: [], team_contexts: {},
-    coverage: { eligible: 0, returned: 0, outcome: "source_unavailable", selection_status: "unavailable" } }) as any;
-  assert.equal(none.next_step, undefined); assert.equal(none.how_to_read, undefined);
-  assert.equal(none.coverage.outcome, "source_unavailable");
+});
+
+test("a page without leads says why and tells the agent to stop, not to search elsewhere", () => {
+  const empty = (outcome: string, side_exclusions: Record<string, number> = {}, extra = {}) => compactSlate({ ...structuredClone(slate),
+    candidates: [], team_contexts: {}, next_cursor: null, groups: [{ market: "skater_shots_on_goal", eligible: 0, side_exclusions }],
+    coverage: { eligible: 0, returned: 0, outcome }, ...extra }) as any;
+  // Counts the API returned on 2026-12-22, when every price for the two games left was 50 minutes old.
+  const old = { game_started: 418, stale_quote: 94 };
+  for (const outcome of ["source_unavailable", "no_qualifiers"]) {
+    const answer = empty(outcome, old);
+    assert.match(answer.next_step, /^No leads: the stored prices are too old to use, and calling again now won't help\./, outcome);
+    assert.doesNotMatch(answer.next_step, /once more/, "a repeat finds the same old prices");
+    assert.equal(answer.coverage.outcome, outcome, "the API's own words stay");
+    assert.equal(answer.how_to_read, undefined);
+  }
+  assert.match(empty("source_unavailable").next_step, /couldn't load .* Make this same call once more\. If it is still empty, tell/);
+  assert.match(empty("no_qualifiers", { below_break_even: 60 }).next_step, /nothing cleared the price and record rules\./);
+  assert.match(empty("no_qualifiers", { below_break_even: 60, stale_quote: 2 }).next_step, /some prices or records are missing or too old/);
+  assert.match(empty("partial", { below_break_even: 60 }).next_step, /some prices or records are missing or too old/);
+  assert.match(empty("games_started", { game_started: 512 }).next_step, /every game on this date has started/);
+  assert.match(empty("no_games").next_step, /no NHL games on this date/);
+  for (const outcome of ["source_unavailable", "no_qualifiers", "partial", "games_started", "no_games", "a_new_outcome"]) {
+    const { next_step } = empty(outcome);
+    assert.match(next_step, /instead of building a list from other tools/, outcome);
+    assert.equal(Object.keys(empty(outcome))[0], "next_step", "read first");
+    assert.ok(size(next_step) <= 340, `${outcome} is ${size(next_step)}`);
+  }
+  // A page that only carries game context has its leads on the next page.
+  assert.equal(empty("ready", {}, { next_cursor: "more" }).next_step, undefined);
 });
 
 const report = (league_game_id: string, side: string, extra: Record<string, unknown> = {}) => ({ league_game_id, side, source: "dailyfaceoff",

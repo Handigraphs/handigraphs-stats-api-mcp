@@ -41,6 +41,10 @@ made one useful call. The leads were the same players, lines and prices before a
 one-call answer leaves out is recent ice time and what the position did against that opponent, which
 the member gets by asking about one player.
 
+**Correction, same evening:** the owner's own agent made 16 calls for the leads question and 13 for one
+bet on the merged version, not 1 and 4. The stored prices were too old when the leads question was
+asked, which these runs never covered. `stop-signals.md` has the causes and the fix.
+
 ## Checks
 
 257 tests: 255 pass, 0 fail, 2 skipped as before. Typecheck, production audit, build, package,
