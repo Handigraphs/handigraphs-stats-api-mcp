@@ -21,6 +21,30 @@ function record(value: unknown): Row {
   return omitWhen(omit(row, ...(settled ? ["misses"] : [])), { pushes: 0, missing: 0, observations: row.sample_size });
 }
 
+/** Why a slate page has no leads, from the outcome and the counts of rejected sides. */
+function noLeads(page: Row): string {
+  const outcome = object(page.coverage).outcome;
+  let stale = 0, checked = 0;
+  for (const group of rows(page.groups)) {
+    for (const [reason, count] of Object.entries(object(group.side_exclusions))) {
+      if (typeof count !== "number" || reason === "game_started") continue;
+      if (reason === "stale_quote") stale += count; else checked += count;
+    }
+  }
+  const tell = "ell the member that instead of building a list from other tools, which can't show what clears its price.";
+  const later = " Offer to look again later, or to check one player they name.";
+  if (outcome === "no_games") return `No leads: there are no NHL games on this date. T${tell}`;
+  if (outcome === "games_started") return `No leads: every game on this date has started. T${tell}`;
+  // The API can call this no_qualifiers, so go by the counts.
+  if (stale && !checked) return `No leads: the stored prices are too old to use, and calling again now won't help. T${tell}${later}`;
+  if (outcome === "source_unavailable") {
+    return `No leads yet: Handigraphs couldn't load what it needs to rank props. Make this same call once more. If it is still empty, t${tell}${later}`;
+  }
+  const reason = stale || outcome === "partial" ? "nothing that could be checked qualified, and some prices or records are missing or too old"
+    : "nothing cleared the price and record rules";
+  return `No leads: ${reason}. T${tell}${later}`;
+}
+
 /** V4 slate page, after its counts, ranks and identities have been checked. */
 export function compactSlate(page: Row): Row {
   const candidates = rows(page.candidates);
@@ -46,6 +70,10 @@ export function compactSlate(page: Row): Row {
     };
   });
   return {
+    ...(candidates.length ? {
+      next_step: "Answer from this page. Each lead already has its price, records, matchup and injury flag, so don't look leads up one by one. Then offer to check one player.",
+      how_to_read: "matchup.value is what the opponent allows per game this season (for saves, the shots it takes). matchup.rank is out of 32 for the lead's own side: 1 helps it most, 32 least.",
+    } : page.next_cursor ? {} : { next_step: noLeads(page) }),
     ...omit(page, "relationship_meaning", "report_meaning", "groups", "coverage", "selection_policy", "ranking", "scope",
       "snapshot", "candidates", "team_contexts"),
     groups: rows(page.groups).map(item => omit(item, "side_exclusions")),
@@ -58,6 +86,7 @@ export function compactSlate(page: Row): Row {
     ...(shared.length ? { shared_candidate_warnings: shared } : {}),
     candidates: compact,
     team_contexts: Object.fromEntries(Object.entries(object(page.team_contexts)).map(([key, value]) => [key, {
+      ...(typeof object(value).side === "string" ? { venue: object(value).side } : {}),
       ...omitWhen(omit(value, "drill_down", "league_game_id", "team", "side", "reported_players"),
         { omitted_reported_players: 0, unresolved_identities: 0, unresolved_names: [], omitted_unresolved_names: 0 }),
       reported_players: rows(object(value).reported_players).map(player =>
