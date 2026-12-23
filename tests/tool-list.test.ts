@@ -35,10 +35,12 @@ test("an agent without the plugin skills is told to answer a leads question with
   const instructions = client.getInstructions() ?? "";
   assert.match(instructions, /fewest calls/);
   assert.match(instructions, /prop leads take one get_slate_brief call/);
-  assert.match(instructions, /check one bet, start with get_player_prop_evidence/);
+  assert.match(instructions, /check one bet, make one get_player_prop_evidence call/);
+  assert.match(instructions, /No leads or no price is an answer/);
   assert.ok(instructions.length <= 500, `instructions are ${instructions.length} characters`);
   const description = (name: string) => tools.find(tool => tool.name === name)!.description!;
   assert.match(description("get_slate_brief"), /answer from this one call/);
+  assert.match(description("get_slate_brief"), /No leads is an answer: say why and stop/);
   assert.match(description("query_stats"), /prop leads use get_slate_brief alone/);
   assert.match(description("get_player_prop_evidence"), /players the member names/);
   assert.match(description("get_game_odds"), /not to check prop leads/);

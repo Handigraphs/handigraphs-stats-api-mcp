@@ -58,6 +58,21 @@ export function compactPropScreen(response: Record<string, unknown>): Record<str
   };
 }
 
+/** Lead a record check with when to stop. Without it, agents go on to pull every split. */
+export function withNextStep(response: Record<string, unknown>): Record<string, unknown> {
+  const rows = (Array.isArray(response.data) ? response.data : []).map(object);
+  if (!rows.some(row => row.hit_rates !== undefined)) return response;
+  const goalie = response.market === "goalie_saves", games = rows.some(row => row.game_logs !== undefined);
+  const unpriced = rows.some(row => Object.values(object(row.odds)).some(side => object(side).status !== "available"));
+  return { next_step: [
+    goalie ? "Check once with get_goalie_status that the goalie is listed to start, then answer." : "Answer now.",
+    "Give the case for and against, and offer a closer look.",
+    "Other splits only re-cut these same games, so don't pull them one by one unless the member asked for a full breakdown.",
+    ...(goalie || games ? [] : ["If the member asks about recent ice time or attempts, add game_logs here."]),
+    ...(unpriced ? ["Where odds has no price, say why, use the member's price if they gave one, and don't look for another."] : []),
+  ].join(" "), ...response };
+}
+
 export async function readPropEvidence(http: StatsApiHttpClient, discovery: DiscoveryClient, input: unknown): Promise<JsonResponse> {
   const args = propEvidenceSchema.parse(input);
   const descriptor = object((await discovery.get("nhl")).prop_evidence);

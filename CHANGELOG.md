@@ -11,6 +11,9 @@
 - Asking for tonight's leads now takes one call instead of many. The server tells an agent
   when an answer is complete, the leads explain their matchup numbers, and
   `get_slate_brief` returns the ranked list by default.
+- When there are no leads, the answer says why, such as old prices, and tells the agent to
+  stop there. Checking one bet now includes recent games in the same call, and the answer
+  tells the agent to give its opinion and offer a closer look.
 - `query_stats` refuses an input it doesn't have, such as a name search. It used to ignore
   it and return other players. A split name works in any letter case.
 - A bad rule, date or ID is now refused before any request, and the message names the
