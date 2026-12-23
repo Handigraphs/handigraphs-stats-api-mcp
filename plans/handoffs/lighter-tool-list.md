@@ -3,7 +3,7 @@
 An agent loads the whole tool list with every message, and three answers carried far more than
 any skill uses. The owner approved these trims on 2026-12-22. No tool is added, merged or removed.
 
-- **Branch:** `codex/lighter-tool-list`, stacked on `codex/leads-and-check-skills` at `6dba364`.
+- **Branch:** `codex/lighter-tool-list` from `main` at `72ef998`, which has the skills change.
   One writer: Claude Code on Windows.
 - **Runtime:** changed. `src/` is hosted code, so this needs a sandbox deploy, the owner's test,
   a new acceptance record and the owner's production approval.
@@ -47,5 +47,5 @@ misses were extra reads. The live API accepted two rules a model wrote from the 
 
 ## Remaining
 
-Merging to `main` deploys the hosted sandbox, so it needs the owner's explicit approval. Merge
-the skills change first. Not tested yet: a real client connected to a server running this code.
+Merging to `main` deploys the hosted sandbox, so it needs the owner's explicit approval.
+Not tested yet: a real client connected to a server running this code.
