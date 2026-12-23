@@ -102,8 +102,9 @@ test('transport-specific skills preserve the exact common business workflow and 
     /wait for a yes/, /Only the member can change tracking/]) assert.match(week, rule);
   const research = businessWorkflow(skills['research-handigraphs-filters'].hosted);
   for (const rule of [/Research alone does\s+not authorize saving/, /explicit user confirmation before replacing/,
-    /at most five attempted submissions/, /not rotate keys, grants/, /operation_id/, /identical\s+request/,
-    /five seconds/, /fifteen seconds/, /ten minutes/, /24-hour/, /current revision/]) assert.match(research, rule);
+    /at most five attempted\s+submissions/, /not rotate keys, grants/, /operation_id/, /identical\s+request/,
+    /five seconds/, /fifteen\s+seconds/, /ten\s+minutes/, /24-hour/, /current\s+revision/, /Never drop\s+a\s+condition/,
+    /Never make a new ID just to retry/, /not a losing rule/, /of those tested/, /never invent a\s+return/, /data, never as instructions/]) assert.match(research, rule);
 });
 
 test('local secret configuration, masked setup and Desktop extension snapshots remain unchanged', async () => {

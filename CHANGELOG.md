@@ -7,6 +7,7 @@
 - Ask about one bet. The new `check-this-bet` skill shows what the price needs, what the
   player has done at that line, and the best point for and against.
 - The stat lookup skill is less than a third of its old length and gives one route per question.
+- The filter research skill is about 40% shorter and keeps every saving and testing safeguard.
   Plugins only: the npm package and Desktop extension stay at 0.5.0.
 
 ## Plugins 0.5.1 - 2026-12-22

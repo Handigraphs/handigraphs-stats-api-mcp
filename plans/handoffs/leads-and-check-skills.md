@@ -8,7 +8,8 @@ the condition that the MCP does not get heavier or harder for agents to choose f
   plugins, each under 500 words. No new tools.
 - **Removes:** prop, slate and version history guidance from `query-handigraphs-stats`, which is
   now a route table plus stat queries. It held two different routes for "tonight's plays".
-  `research-handigraphs-filters` points to the one Connection section instead of repeating it.
+  `research-handigraphs-filters` points to the one Connection section instead of repeating it, and
+  its body is cut from 1,378 to about 850 words. Saving, budget, polling and retry rules stay.
 - **Versions:** plugins go to 0.5.2. The package, server and Desktop extension stay at 0.5.0.
 - **Runtime:** unchanged. Every edited path is distribution-only, so hosted production needs no
   new acceptance for this change.
@@ -21,6 +22,7 @@ the condition that the MCP does not get heavier or harder for agents to choose f
 | Skill opened for tonight's props | 2,831 | about 730 |
 | Skill opened to check one bet | 2,831 | about 800 |
 | Skill opened for a stat | 2,831 | about 850 |
+| Skill opened for filters and tests | 2,268 | about 1,230 |
 
 ## Trials
 
@@ -34,9 +36,8 @@ minimum over the season.
 
 ## Later, not in this change
 
-The server's tool list repeats the rule format in several tools. Writing it once would cut the
-list from about 15,700 to 9,500 tokens. That changes the runtime, so it needs a sandbox deploy,
-a new acceptance record and the owner's approval.
+The server's tool list repeats the rule format, and three answers carry more than agents use.
+Both are on `codex/lighter-tool-list`, which starts from this branch.
 
 ## Remaining
 
