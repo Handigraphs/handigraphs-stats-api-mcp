@@ -1,6 +1,6 @@
 # Changelog
 
-## Server - Unreleased
+## 0.6.0 - 2026-12-22
 
 - The tool list an agent loads with every message is about half its old size. The tools
   are the same. Only `validate_filter` lists every rule condition; the other tools take
@@ -13,13 +13,15 @@
   `get_slate_brief` returns the ranked list by default.
 - When there are no leads, the answer says why, such as old prices, and tells the agent to
   stop there. Checking one bet now includes recent games in the same call, and the answer
-  tells the agent to give its opinion and offer a closer look.
+  tells the agent to give its opinion and offer a closer look. This check needs the hosted
+  connection, and the local server tells the agent so.
+- The `check-this-bet` skill reads recent games in its first call. Plugins move to 0.6.0 too.
 - `query_stats` refuses an input it doesn't have, such as a name search. It used to ignore
   it and return other players. A split name works in any letter case.
 - A bad rule, date or ID is now refused before any request, and the message names the
   field to fix.
 
-## Plugins 0.5.2 - Unreleased
+## Plugins 0.5.2 - 2026-12-22
 
 - Ask "anything good tonight?" The new `tonights-leads` skill gives a short table of NHL
   prop leads, each with its price, records and the best reason against it.

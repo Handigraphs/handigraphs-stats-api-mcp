@@ -23,7 +23,7 @@ test('hosted plugin has distinct IDs, discovery-only HTTP configuration and avai
   assert.deepEqual(value.claudeMarketplace.plugins[0], {
     name: 'handigraphs-stats-api', source: './plugins/handigraphs-stats-api',
     description: 'Discover MLB and NHL stats, compare NHL shots prices and read your own Track results. Run MLB and NHL filters and save bounded research through a local MCP server.',
-    version: '0.5.2', author: { name: 'Handigraphs' },
+    version: '0.6.0', author: { name: 'Handigraphs' },
   });
 });
 
@@ -59,8 +59,9 @@ test('unsafe transport, credential, setup, identity and marketplace-policy mutat
     (v: any) => { for (const kind of ['hosted', 'local']) v.skills['tonights-leads'][kind] += ' word'.repeat(100); },
     (v: any) => { v.skills['check-this-bet'].local = v.skills['check-this-bet'].local.replace('follow the bundled', 'ask for a key, not'); },
     (v: any) => { delete v.skills['check-this-bet']; },
-    (v: any) => { v.claudeManifest.version = v.version; },
-    (v: any) => { for (const item of [v.claudeManifest, v.codexManifest, v.claudeMarketplace.plugins[1]]) item.version = '0.6.0'; },
+    // Relative to the current version, so these stay wrong after every release.
+    (v: any) => { v.claudeManifest.version = '0.0.1'; },
+    (v: any) => { for (const item of [v.claudeManifest, v.codexManifest, v.claudeMarketplace.plugins[1]]) item.version = v.version.replace(/^(\d+)\.(\d+)\.\d+$/, (_: string, major: string, minor: string) => `${major}.${Number(minor) + 1}.0`); },
   ];
   for (const mutate of mutations) { const value = structuredClone(good); mutate(value); assert.throws(() => validateHostedDistribution(value)); }
 });
@@ -94,7 +95,7 @@ test('transport-specific skills preserve the exact common business workflow and 
     /Never suggest a stake/, /a bigger bet won't fix a bad run/, /only when `injury\.flagged` is true/]) assert.match(leads, rule);
   assert.doesNotMatch(leads, /query_stats|get_player_prop_evidence|get_game_odds/, 'one call finds the leads');
   const check = businessWorkflow(skills['check-this-bet'].hosted);
-  for (const rule of [/get_player_prop_evidence/, /One evidence call is enough/, /The member decides/, /not the chance of\s+winning/,
+  for (const rule of [/get_player_prop_evidence/, /"matchup","game_logs"\]/, /One evidence call is enough/, /The member decides/, /not the chance of\s+winning/,
     /point against it/, /Can't tell/, /Don't force a verdict/, /Never tell the member to bet, how much to stake/]) assert.match(check, rule);
   const week = businessWorkflow(skills['review-my-week'].hosted);
   for (const rule of [/list_tracked_rules/, /list_tracked_entries/, /get_tracked_rule/, /needed rate, never with 50%/,
@@ -113,10 +114,10 @@ test('local secret configuration, masked setup and Desktop extension snapshots r
     'plugins/handigraphs-stats-api/.mcp.json': '7cacb694181825399b58c9a154a16b81889f393c3b987e9906a7864eb6d556c0',
     'plugins/handigraphs-stats-api/mcp.claude.json': 'd554dc2ff9922956a32fa8e053797ae77abf58ac374c2a82766ad7334750dbc4',
     // Plugin version and one starter prompt changed. Secret configuration is unchanged.
-    'plugins/handigraphs-stats-api/.codex-plugin/plugin.json': '1381418972930c6b1f90f8416752fed9f0e17922cfcc2c223fb128c5d4419440',
-    'plugins/handigraphs-stats-api/.claude-plugin/plugin.json': '44f8fba6bc259a29c0eddd66e903dcecb6c4685f671aab7b811cf867fb3393c3',
+    'plugins/handigraphs-stats-api/.codex-plugin/plugin.json': '633ad8e7da4cc6150190909720162706a12e3e6288e8014ba94eaa0e19438e22',
+    'plugins/handigraphs-stats-api/.claude-plugin/plugin.json': '86cd0d276a394feb7bdbbc901f2d48fb0f89566eb4d085eb81f5682b9f77730c',
     // Version and member-facing copy changed. Secret configuration is unchanged.
-    'mcpb/manifest.json': '85dca913cd0f82c477c446ce0aadc27f52be02e2e6356d02434d77ee181c3320',
+    'mcpb/manifest.json': '721fb1f296bf24d3b3da5bd953227bb309137f1ecf2169f674f63a97626fd7c0',
     'plugins/handigraphs-stats-api/skills/setup-handigraphs-stats-api/SKILL.md': 'a244cb7ee29d4b6c1ecba883eb7e887c8be5dd584b6a8bd80dfa0f7af253dfa9',
     'plugins/handigraphs-stats-api/scripts/configure-macos.mjs': '29e8591b97bf346279fee0804d2f81fd72adaf97f2db14f7876eee4bf171262e',
     'plugins/handigraphs-stats-api/scripts/configure-windows.ps1': '7d0af7e5a94a76f0b5a9ec068c443f3b6556f2397e7dfb1a8ac8894ef18f9298',
@@ -138,9 +139,17 @@ test('official SDK clients retain shared schemas with hosted prop evidence and l
     const client = new Client({ name: local ? 'local-distribution-fixture' : 'hosted-distribution-fixture', version: '1.0.0' });
     t.after(async () => { await client.close(); await server.close(); });
     await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
-    return (await client.listTools()).tools;
+    return { tools: (await client.listTools()).tools, instructions: client.getInstructions() ?? '' };
   }
-  const local = await listing(true); const hosted = await listing(false);
+  const { tools: local, instructions: localInstructions } = await listing(true);
+  const { tools: hosted, instructions: hostedInstructions } = await listing(false);
+  // Instructions must never send an agent to a tool its own server doesn't have.
+  for (const [tools, text] of [[local, localInstructions], [hosted, hostedInstructions]] as const) {
+    assert.ok(text.length > 0 && text.length <= 500, `instructions are ${text.length} characters`);
+    for (const name of text.match(/\b(?:get|list|query|run|save|validate|start)_[a-z_]+\b/g) ?? []) assert.ok(tools.some(tool => tool.name === name), name);
+  }
+  assert.match(localInstructions, /can't check the exact line or price here/);
+  assert.match(hostedInstructions, /make one get_player_prop_evidence call/);
   assert.equal(local.filter(tool => tool.name === 'configure_api_key').length, 1);
   assert.equal(hosted.length, 31); assert.equal(hosted.some(tool => tool.name === 'configure_api_key'), false);
   assert.equal(local.some(tool => tool.name === 'get_player_prop_evidence'), false);

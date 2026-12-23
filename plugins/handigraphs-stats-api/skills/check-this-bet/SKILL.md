@@ -21,9 +21,10 @@ Give the case for and against one NHL bet at its price. The member decides.
    `day="today"`, the player's `team` and one metric, to get the player's ID. Skip
    this when you have the ID.
 2. `get_player_prop_evidence` with the market, the ID, the exact line and side,
-   `include_season=true` and `sections=["hit_rates","odds","matchup"]`. Send both
-   IDs in one call to compare two players on the same market. Without a line,
-   leave it out and use the main line returned. One evidence call is enough.
+   `include_season=true` and `sections=["hit_rates","odds","matchup","game_logs"]`.
+   Send both IDs in one call to compare two players on the same market. Without a
+   line, leave it out and use the main line returned. One evidence call is enough:
+   it includes their last five games.
 3. For saves, then `get_goalie_status` once, with today's date and `league_game_id` as
    the `game_id` in the evidence's `odds`. If the goalie isn't listed to start, say
    that first.

@@ -124,9 +124,9 @@ and reconnecting.
 | Choice | Plugin / server identity | Authentication | Status |
 | --- | --- | --- | --- |
 | Hosted | `handigraphs-stats-api-hosted` / `handigraphs-stats-hosted` | Browser OAuth with independent consent | Available and recommended. |
-| Local | `handigraphs-stats-api` / `handigraphs-stats` | Existing personal key and secure local setup | Supported. Update to 0.5.0 for Track results. |
+| Local | `handigraphs-stats-api` / `handigraphs-stats` | Existing personal key and secure local setup | Supported. Update to 0.6.0 for shorter answers and one-call leads. Checking one bet at its price needs the hosted connection. |
 
-Hosted plugin files contain only HTTP URL configuration and three business
+Hosted plugin files contain only HTTP URL configuration and five business
 skills; they include no key placeholder, local setup helper or secret setting.
 The same shared handlers, tool descriptions, owned objects and account-wide budgets
 apply to both transports; only local Codex adds its key setup tool. Local keys and

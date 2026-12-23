@@ -1,6 +1,6 @@
 {
   "name": "@handigraphs/stats-api-mcp",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Discover MLB and NHL stats, compare NHL shots prices and read your own Track results. Run MLB and NHL filters and save bounded research through a local MCP server.",
   "license": "Apache-2.0",
   "repository": {

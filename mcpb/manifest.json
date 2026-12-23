@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "handigraphs-stats-api",
   "display_name": "Handigraphs Stats API",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Discover MLB and NHL stats, compare NHL shots prices and read your own Track results. Run MLB and NHL filters and save bounded research through a local MCP server.",
   "long_description": "Discover live metrics, native filter units and historical coverage. Read stored Gamecenter evidence, compare bounded filter ideas, and save a new filter with its Angles settings when requested. Replacement requires confirmation. No betting or automatic tracking.",
   "author": {

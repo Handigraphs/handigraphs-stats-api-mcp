@@ -1,7 +1,7 @@
 {
   "name": "handigraphs-stats-api-hosted",
   "displayName": "Handigraphs (hosted)",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "description": "Hosted Handigraphs MCP server for MLB and NHL research and your own Track results. Sign in with your Handigraphs account in the browser (OAuth); no API key or local setup.",
   "author": {
     "name": "Handigraphs",
