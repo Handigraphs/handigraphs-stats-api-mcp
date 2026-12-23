@@ -7,15 +7,11 @@ description: Build, validate, rerun, compare and save Handigraphs MLB or NHL pla
 
 ## Connection
 
-Use this plugin's local `handigraphs-stats` server. Never switch to a different
-connection or account without the user's choice. New and existing eligible keys
-default to Save filters and ideas / Run historical research permissions; owners
-can disable either at `/account/api`, and rotation preserves their choices.
-Eligibility, current Terms and feature availability still apply. A key cannot
-grant itself permissions. Explain a missing capability with the account link;
-never ask for or repeat an API key in chat. For setup, use the bundled
-`setup-handigraphs-stats-api` skill's masked workflow. Local keys and hosted grants
-are separate credentials with the same shared account budgets.
+Use only this plugin's local `handigraphs-stats` server and never
+silently switch connections. If the key or access fails, follow the bundled
+`setup-handigraphs-stats-api` skill.
+Saving and research can each be switched off at `/account/api`. A key cannot grant
+itself permissions.
 
 ## Shared business workflow
 

@@ -8,7 +8,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createServer } from '../src/server.js';
 
-const { readHostedDistribution, validateHostedDistribution, businessWorkflow, pluginVersionFits, JOB_SKILLS } =
+const { readHostedDistribution, validateHostedDistribution, businessWorkflow, pluginVersionFits, JOB_SKILLS, CONNECTION_SKILL } =
   await import(pathToFileURL(resolve('scripts/check-distributions.mjs')).href);
 
 test('hosted plugin has distinct IDs, discovery-only HTTP configuration and available marketplace policy', async () => {
@@ -23,7 +23,7 @@ test('hosted plugin has distinct IDs, discovery-only HTTP configuration and avai
   assert.deepEqual(value.claudeMarketplace.plugins[0], {
     name: 'handigraphs-stats-api', source: './plugins/handigraphs-stats-api',
     description: 'Discover MLB and NHL stats, compare NHL shots prices and read your own Track results. Run MLB and NHL filters and save bounded research through a local MCP server.',
-    version: '0.5.1', author: { name: 'Handigraphs' },
+    version: '0.5.2', author: { name: 'Handigraphs' },
   });
 });
 
@@ -56,6 +56,9 @@ test('unsafe transport, credential, setup, identity and marketplace-policy mutat
     (v: any) => { v.skills['review-my-week'].hosted = v.skills['review-my-week'].hosted.replace('Never guess a result', 'Guess a result'); },
     (v: any) => { for (const kind of ['hosted', 'local']) v.skills['review-my-week'][kind] += ' word'.repeat(100); },
     (v: any) => { delete v.skills['review-my-week']; },
+    (v: any) => { for (const kind of ['hosted', 'local']) v.skills['tonights-leads'][kind] += ' word'.repeat(100); },
+    (v: any) => { v.skills['check-this-bet'].local = v.skills['check-this-bet'].local.replace('follow the bundled', 'ask for a key, not'); },
+    (v: any) => { delete v.skills['check-this-bet']; },
     (v: any) => { v.claudeManifest.version = v.version; },
     (v: any) => { for (const item of [v.claudeManifest, v.codexManifest, v.claudeMarketplace.plugins[1]]) item.version = '0.6.0'; },
   ];
@@ -66,9 +69,12 @@ test('transport-specific skills preserve the exact common business workflow and 
   const { skills } = await readHostedDistribution();
   for (const [name, skill] of Object.entries(skills) as any[]) {
     assert.equal(businessWorkflow(skill.hosted), businessWorkflow(skill.local));
-    if (JOB_SKILLS.includes(name)) continue;
-    assert.match(skill.hosted, /browser OAuth/); assert.match(skill.hosted, /independent opt-in/);
-    assert.match(skill.hosted, /Never approve broader scopes automatically/);
+    if (!JOB_SKILLS.includes(name)) {
+      assert.match(skill.hosted, /independent opt-in/);
+      assert.match(skill.hosted, /never approve\s+broader scopes automatically/i);
+    }
+    if (name !== CONNECTION_SKILL) continue;
+    assert.match(skill.hosted, /browser OAuth/);
     assert.match(skill.hosted, /Do not fall back to an API key/);
     assert.match(skill.local, /setup-handigraphs-stats-api/);
   }
@@ -81,6 +87,15 @@ test('transport-specific skills preserve the exact common business workflow and 
   assert.doesNotMatch(JSON.stringify({ description, keywords }), /\b(tennis|atp|wta)\b/i);
   const distribution = await readHostedDistribution();
   assert.doesNotMatch(JSON.stringify(distribution), /\b(tennis|atp|wta)\b/i);
+  for (const name of ['tonights-leads', 'check-this-bet', 'review-my-week']) assert.ok(stats.includes(`\`${name}\` skill`), name);
+  assert.doesNotMatch(stats, /get_slate_brief|get_player_prop_evidence|prop_screen/, 'one route per question');
+  const leads = businessWorkflow(skills['tonights-leads'].hosted);
+  for (const rule of [/get_slate_brief/, /not a bet/, /not the chance of\s+winning/, /reason against each lead/, /Never pad/,
+    /Never suggest a stake/, /a bigger bet won't fix a bad run/, /only when `injury\.flagged` is true/]) assert.match(leads, rule);
+  assert.doesNotMatch(leads, /query_stats|get_player_prop_evidence|get_game_odds/, 'one call finds the leads');
+  const check = businessWorkflow(skills['check-this-bet'].hosted);
+  for (const rule of [/get_player_prop_evidence/, /One evidence call is enough/, /The member decides/, /not the chance of\s+winning/,
+    /point against it/, /Can't tell/, /Don't force a verdict/, /Never tell the member to bet, how much to stake/]) assert.match(check, rule);
   const week = businessWorkflow(skills['review-my-week'].hosted);
   for (const rule of [/list_tracked_rules/, /list_tracked_entries/, /get_tracked_rule/, /needed rate, never with 50%/,
     /never combined/, /One week never decides a rule/, /never recalculate/, /Never suggest tonight's bets, bigger stakes/,
@@ -97,8 +112,8 @@ test('local secret configuration, masked setup and Desktop extension snapshots r
     'plugins/handigraphs-stats-api/.mcp.json': '7cacb694181825399b58c9a154a16b81889f393c3b987e9906a7864eb6d556c0',
     'plugins/handigraphs-stats-api/mcp.claude.json': 'd554dc2ff9922956a32fa8e053797ae77abf58ac374c2a82766ad7334750dbc4',
     // Plugin version and one starter prompt changed. Secret configuration is unchanged.
-    'plugins/handigraphs-stats-api/.codex-plugin/plugin.json': 'e2fb55f047e477fe5edbca5e4a114f9e62f0795ba9392f257023ec6ce6f1f90d',
-    'plugins/handigraphs-stats-api/.claude-plugin/plugin.json': 'cc02a691b1d23ae1c6649679a936664abe67b3b4d4248121712c7ee3383955ab',
+    'plugins/handigraphs-stats-api/.codex-plugin/plugin.json': '1381418972930c6b1f90f8416752fed9f0e17922cfcc2c223fb128c5d4419440',
+    'plugins/handigraphs-stats-api/.claude-plugin/plugin.json': '44f8fba6bc259a29c0eddd66e903dcecb6c4685f671aab7b811cf867fb3393c3',
     // Version and member-facing copy changed. Secret configuration is unchanged.
     'mcpb/manifest.json': '54bf66dd837861c230405a85ad2228019a1979e5febb8ed080880f83dcadf242',
     'plugins/handigraphs-stats-api/skills/setup-handigraphs-stats-api/SKILL.md': 'a244cb7ee29d4b6c1ecba883eb7e887c8be5dd584b6a8bd80dfa0f7af253dfa9',

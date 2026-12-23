@@ -68,6 +68,15 @@ unknowns and returned website link. Keep saving and removal on the website.
 Keep links private. Sign in to Handigraphs first. If asked to sign in, reopen
 the original link afterward to return to the exact idea.
 
+### Ask about tonight
+
+These plugin skills cover NHL props. They show leads and evidence, never picks or stakes.
+
+- “Anything good tonight?” uses `tonights-leads`: a short table with each price, the
+  player's records at that line and the best reason against it.
+- “Makar over 2.5 shots at -130, thoughts?” uses `check-this-bet`: what the price needs,
+  what the player has done, and the best point for and against.
+
 ### Read your Track results
 
 These three read-only tools need an API that advertises the Track operations

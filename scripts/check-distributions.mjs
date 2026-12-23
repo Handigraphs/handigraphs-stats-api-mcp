@@ -11,13 +11,17 @@ export const HOSTED_SERVER = "handigraphs-stats-hosted";
 export const HOSTED_RESOURCE = "https://mcp.handigraphs.com/mcp";
 export const HOSTED_FILES = Object.freeze([
   ".codex-plugin/plugin.json", ".claude-plugin/plugin.json", ".mcp.json", "mcp.claude.json",
+  "skills/check-this-bet/SKILL.md", "skills/check-this-bet/agents/openai.yaml",
   "skills/query-handigraphs-stats/SKILL.md", "skills/query-handigraphs-stats/agents/openai.yaml",
   "skills/research-handigraphs-filters/SKILL.md", "skills/research-handigraphs-filters/agents/openai.yaml",
   "skills/review-my-week/SKILL.md", "skills/review-my-week/agents/openai.yaml",
+  "skills/tonights-leads/SKILL.md", "skills/tonights-leads/agents/openai.yaml",
 ]);
-// Job skills stay short: one task, and sign-in help lives in the skills they point to.
-export const JOB_SKILLS = Object.freeze(["review-my-week"]);
-const BUSINESS_SKILLS = Object.freeze(["query-handigraphs-stats", "research-handigraphs-filters", ...JOB_SKILLS]);
+// Job skills stay short: one task each. Hosted sign-in help lives only in
+// CONNECTION_SKILL and the others point to it, so an agent never loads it twice.
+export const JOB_SKILLS = Object.freeze(["check-this-bet", "review-my-week", "tonights-leads"]);
+export const CONNECTION_SKILL = "query-handigraphs-stats";
+const BUSINESS_SKILLS = Object.freeze([CONNECTION_SKILL, "research-handigraphs-filters", ...JOB_SKILLS]);
 const JOB_SKILL_WORDS = 500;
 // Installed plugins only pick up skill changes when their version changes, so plugins may
 // run ahead of the npm package by a patch. The adapter and MCPB keep the package version.
@@ -93,8 +97,11 @@ export function validateHostedDistribution(value) {
     assert.match(skill.hosted, /handigraphs-stats-hosted/);
     if (JOB_SKILLS.includes(name)) {
       for (const text of [skill.hosted, skill.local]) assert.ok(text.trim().split(/\s+/).length <= JOB_SKILL_WORDS, `${name} is too long`);
-      assert.match(skill.hosted, /follow Connection\s+in the bundled `query-handigraphs-stats` skill/);
     } else assert.match(skill.hosted, /independent opt-in/);
+    if (name !== CONNECTION_SKILL) {
+      assert.match(skill.hosted, /follow Connection\s+in the bundled `query-handigraphs-stats` skill/);
+      assert.match(skill.local, /follow the bundled\s+`setup-handigraphs-stats-api` skill/);
+    }
     assert.match(skill.hosted, /never silently switch connections/i);
     assert.doesNotMatch(skill.hosted, /setup-handigraphs-stats-api|configure_api_key|user_config|HANDIGRAPHS_API_KEY/);
     assert.match(skill.interface, new RegExp(`\\$${name}`)); assert.match(skill.interface, /\(hosted\)/);

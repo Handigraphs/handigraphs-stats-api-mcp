@@ -7,27 +7,11 @@ description: Build, validate, rerun, compare and save Handigraphs MLB or NHL pla
 
 ## Connection
 
-This plugin connects to the hosted Handigraphs MCP server at
-`https://mcp.handigraphs.com/mcp`, available to eligible Handigraphs All Access members.
-Use only this plugin's `handigraphs-stats-hosted` connection;
-never silently switch connections, identities or local credentials following
-an OAuth failure.
-
-Sign in through the client's browser OAuth flow as the intended Handigraphs
-account. Never ask for, accept or repeat an API key, website JWT, access/refresh
-token or service secret in chat, tool arguments, headers or configuration.
-No local key setup helpers are included. The client discovers public registration
-and authorization metadata; do not ask users to register a confidential client.
-
-`stats:read` is required; `filters:write` and `research:run` are independent opt-in
-consent choices. A connection grants only approved scopes and current eligibility,
-Terms, rollout and worker policy still apply. For 401 or revoked/expired consent,
-use the client's reconnect/login flow. For missing scopes, explain the denial;
-the owner can revoke the app at `/account/api` and reconnect with explicit consent.
-Never approve broader scopes automatically. A lapsed account can still inspect
-and revoke connections. Do not fall back to an API key or another account to
-bypass policy, quotas, errors or an unavailable worker. Switching to local is a
-separate user choice; the existing local installation and keys remain supported.
+Use only this plugin's `handigraphs-stats-hosted` connection and
+never silently switch connections. If sign-in or access fails, follow Connection
+in the bundled `query-handigraphs-stats` skill.
+`filters:write` and `research:run` are independent opt-in choices; never approve
+broader scopes automatically.
 
 ## Shared business workflow
 

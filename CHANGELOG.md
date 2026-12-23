@@ -1,6 +1,15 @@
 # Changelog
 
-## Plugins 0.5.1 - Unreleased
+## Plugins 0.5.2 - Unreleased
+
+- Ask "anything good tonight?" The new `tonights-leads` skill gives a short table of NHL
+  prop leads, each with its price, records and the best reason against it.
+- Ask about one bet. The new `check-this-bet` skill shows what the price needs, what the
+  player has done at that line, and the best point for and against.
+- The stat lookup skill is less than a third of its old length and gives one route per question.
+  Plugins only: the npm package and Desktop extension stay at 0.5.0.
+
+## Plugins 0.5.1 - 2026-12-22
 
 - Ask your agent to review your week. The new `review-my-week` skill compares each
   tracked rule's week with its record since it started, points out picks that were
