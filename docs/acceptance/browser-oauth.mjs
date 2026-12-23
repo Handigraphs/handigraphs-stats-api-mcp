@@ -184,7 +184,7 @@ async function main() {
   check(descriptor.prop_evidence.sections.includes('matchup') && descriptor.prop_evidence.sections.includes('opponent_recent'));
   const expectedContract = process.env.HANDIGRAPHS_EXPECTED_API_CONTRACT ?? '1.30.0';
   check(/^\d+\.\d+\.\d+$/.test(expectedContract));
-  check(descriptor.mcp.tool_catalog_revision === 'track-reads-v1' && descriptor.mcp.api_contract_version === expectedContract);
+  check(descriptor.mcp.tool_catalog_revision === 'lighter-tools-v1' && descriptor.mcp.api_contract_version === expectedContract);
   check(descriptor.slate_brief.formats.includes('compact_v4'));
   check(descriptor.mcp.prop_evidence_tool && descriptor.mcp.slate_brief_tool);
   check(descriptor.mcp.invocable_prop_evidence_sections.length === 5);
@@ -214,12 +214,11 @@ async function main() {
     check(candidates.length === currentPage.coverage.returned);
     check(new Set(candidates.map(item => item.player_id)).size === candidates.length);
     for (const item of candidates) {
-      check(!candidateIds.has(item.candidate_id)); candidateIds.add(item.candidate_id);
+      check(!candidateIds.has(item.player_id)); candidateIds.add(item.player_id);
       check(['listed', 'not_listed', 'unknown'].includes(item.injury.match));
       check(item.injury.flagged === (item.injury.match === 'listed' ? true : item.injury.match === 'not_listed' ? false : null));
-      check(item.relationships.game_group && item.relationships.player_group && item.relationships.statistical_outcome_group);
       const context = currentPage.team_contexts[item.team_context_ref];
-      check(context && context.league_game_id === item.league_game_id && context.team === item.team);
+      check(context && item.team_context_ref === `${item.league_game_id}:${item.team}`);
       check(item.rank === candidateIds.size);
       candidate ??= item;
     }
@@ -320,7 +319,8 @@ async function main() {
   stage = 'evidence_sections';
   // An empty qualified slate is valid. A separate real-player screen can test
   // section invocability without manufacturing a candidate, line or usable quote.
-  let selector = candidate?.evidence ?? input.evidence_selector;
+  let selector = candidate ? { market: candidate.market, player_ids: [candidate.player_id], line: candidate.line, side: candidate.side }
+    : input.evidence_selector;
   if (!selector) {
     const screen = unpack(await client.callTool({ name: 'query_stats', arguments: {
       sport: 'nhl', resource: 'skaters', day: 'today', split: 'L10',

@@ -32,6 +32,15 @@ only and may change. No continuation source reads, silent restarts or retries.
 Explicit unsupported view fails before a protected request on older APIs; v3/v2/
 legacy remain supported. The complete serialized MCP brief stays <=32KiB.
 
+## What the MCP answer leaves out
+
+The adapter checks the full API page, then shortens it (`src/answer-compact.ts`). A lead
+keeps its identity, line, price, both records, comparison, matchup, injury flag and any
+warning not shared by every lead. Evidence selectors are its `market`, `player_id`, `line`
+and `side`. The API's `candidate_id`, relationship IDs, cache state and fixed explanations
+are not passed on. Zero pushes, zero missing games and misses that follow from the other
+counts are left out. A field the adapter does not know is passed through.
+
 ## Availability follow-up
 
 Optional advertised `max_candidates_per_game` (1..12) applies only to an explicit

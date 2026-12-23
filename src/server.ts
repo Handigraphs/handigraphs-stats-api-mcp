@@ -9,11 +9,12 @@ import { FILTER_OPERATORS, validateAndBuildQuery, type QueryInput } from "./quer
 import { redact, redactCredentialEchoes, safeStderr } from "./redaction.js";
 import { registerApiKeySetupTool, type SetupLauncher } from "./setup.js";
 import { SERVER_VERSION } from "./version.js";
+import { inputProblem, isoDate } from "./schemas.js";
 import { readSlateBrief, slateBriefSchema, SLATE_BRIEF_BYTES, SLATE_BRIEF_DESCRIPTION } from "./slate-brief.js";
 import { AgentReadClient, agentReadTools } from "./agent-read.js";
 import { AgentActionClient, agentActionTools } from "./agent-actions.js";
 import { object } from "./discovery.js";
-import { compactPropScreen, invocablePropEvidenceSections, PROP_MARKET_HELP, propEvidenceSchema, readPropEvidence } from "./prop-evidence.js";
+import { compactPropScreen, invocablePropEvidenceSections, propEvidenceSchema, readPropEvidence } from "./prop-evidence.js";
 import { GAMECENTER_PAGE_BYTES } from "./gamecenter-compact.js";
 import { GAME_ODDS_DESCRIPTION, GAME_ODDS_PAGE_BYTES, GAME_ODDS_PAGE_HELP, gameOddsSchema, readGameOdds } from "./game-odds.js";
 import { NHL_AVAILABILITY_PAGE_BYTES, nhlAvailabilityTools, readNhlAvailability } from "./nhl-availability.js";
@@ -43,6 +44,7 @@ function handler(secrets: readonly string[], callback: () => Promise<CallToolRes
   return callback().then((result) => redactCredentialEchoes(result, secrets)).catch((error: unknown) => {
     if (error instanceof UpstreamError) return errorResult(error.problem, secrets);
     if (error instanceof ToolInputError) return errorResult({ status: 400, code: error.code, detail: error.message }, secrets);
+    if (error instanceof z.ZodError) return errorResult({ status: 400, code: "invalid_tool_input", detail: inputProblem(error) }, secrets);
     safeStderr("Handigraphs Stats API MCP error:", error, secrets);
     return errorResult({ status: 500, code: "mcp_internal_error", detail: "The MCP server could not complete the request." }, secrets);
   }).then(result => {
@@ -75,7 +77,7 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
   const agent = new AgentReadClient(http, discovery, secrets);
   const actions = new AgentActionClient(http, discovery);
   const revision = process.env.HEROKU_SLUG_COMMIT ?? process.env.SOURCE_VERSION;
-  const runtime = { adapter_version: SERVER_VERSION, tool_catalog_revision: "track-reads-v1",
+  const runtime = { adapter_version: SERVER_VERSION, tool_catalog_revision: "lighter-tools-v1",
     build_sha: revision && /^[a-f0-9]{40}$/.test(revision) ? revision : null,
     prop_evidence_tool: dependencies.enablePropEvidence === true, slate_brief_tool: true,
     catalog_refresh: "If discovery advertises sections missing from your tool schema, refresh tools or reconnect this same connection." };
@@ -145,8 +147,8 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
   }).strict();
   server.registerTool("query_stats", {
     title: "Query Handigraphs stats",
-    description: "Query one live Handigraphs Stats API resource. Use describe_resource first; pagination remains in this tool via cursor."
-      + (dependencies.enablePropEvidence ? " Start broad NHL slate research with get_slate_brief. For custom props screen once with prop_screen=true and page_size=12. Shots: skaters L10, metrics sog_per_game, icf_per_game, games_played, matchup_market=shots. Saves: goalies season, metrics saves_per_game, games_started, save_pct, gsax_per_60, matchup_market=saves. Use day=today and matchup_window=sea. Follow with get_player_prop_evidence for up to five players; saves evidence uses five starts. Goalie L60/L120 are minute windows, not five starts." : ""),
+    description: "Query one MLB or NHL stats resource: player or team stats, rankings and splits. Call describe_resource first for metric and split names. Page with cursor."
+      + (dependencies.enablePropEvidence ? " For tonight's prop leads use get_slate_brief; for one player's exact line and price use get_player_prop_evidence." : ""),
     inputSchema: {
       sport: sportSchema,
       resource: resourceSchema,
@@ -168,7 +170,7 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
       // Keep disabled sports out of the static catalog. Discovery supplies the options.
       tour: z.string().refine(value => value === "atp" || value === "wta", "Choose a tour from live discovery.").optional()
         .describe("Use an exact tour from live split discovery, only where supported."),
-      date: z.iso.date().optional()
+      date: isoDate().optional()
         .describe("Only if advertised. Use YYYY-MM-DD from 2025-01-01 through seven days ahead Eastern, or use day=today|tomorrow instead."),
       page_size: z.number().int().min(1).max(250).optional(),
       cursor: z.string().trim().min(1).max(4096).optional(),
@@ -180,7 +182,7 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
       matchup_market: z.string().trim().min(1).max(32).optional(),
       matchup_window: z.string().trim().min(1).max(32).optional(),
       ...(dependencies.enablePropEvidence ? { prop_screen: z.boolean().optional()
-        .describe("Use true for tonight's NHL prop candidate screen, max 12 rows. Shared opponent rank metadata moves to meta.matchup_basis.") } : {}),
+        .describe("Compact NHL screen, at most 12 rows. describe_resource returns its recipe.") } : {}),
     },
     annotations: { readOnlyHint: true, openWorldHint: true },
   }, (input) => handler(secrets, async () => {
@@ -198,7 +200,7 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
 
   if (dependencies.enablePropEvidence) {
     server.registerTool("get_player_prop_evidence", {
-      description: "Read NHL exact-line hit rates and latest ingested sportsbook quotes for up to five players after a query_stats slate screen or a named-player lookup. One market per call. " + PROP_MARKET_HELP + " For priced recommendations use include_season=true for the same exact line. Keep shortlist batches compact with hit_rates, odds and optionally matchup; request game_logs or opponent_recent in focused follow-ups. Full sections plus five players may exceed the 8 KiB response budget: reduce players or sections after a size error. Logs default to five and allow at most ten per player. Defaults to hit_rates and odds, over side, recent ten skater games or five goalie starts. Matchup is season opponent rank (side=under gives the under rank); opponent_recent is a broad position cohort against tonight's opponent, not a player forecast. Preserve per-section availability, sample, line and quote timestamp. Observed hit rate is not predicted probability. No saves or research jobs.",
+      description: "Check exact NHL prop lines: recent and season hit rates, the latest stored price and the opponent matchup, for up to five players in one market. For a priced bet send line, side, include_season=true and sections [\"hit_rates\",\"odds\",\"matchup\"]. matchup ranks the opponent for that side; opponent_recent is what the position did against them lately. Add game_logs or opponent_recent only in a follow-up. If the answer is too large, use fewer players or sections. For goalie_saves also check get_goalie_status. A hit rate is not the chance of winning.",
       inputSchema: propEvidenceSchema,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     }, (input) => handler(secrets, async () => {

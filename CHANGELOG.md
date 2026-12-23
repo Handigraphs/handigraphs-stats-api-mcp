@@ -1,5 +1,16 @@
 # Changelog
 
+## Server - Unreleased
+
+- The tool list an agent loads with every message is about half its old size. The tools
+  are the same. Only `validate_filter` lists every rule condition; the other tools take
+  the rule it accepted.
+- Slate leads, the all-games injury report and the filter options are much shorter. They
+  no longer repeat a team's details on every player or list a column twice. Lead,
+  injury and filter-option field names changed, so read the new answer, not an old example.
+- A bad rule, date or ID is now refused before any request, and the message names the
+  field to fix.
+
 ## Plugins 0.5.2 - Unreleased
 
 - Ask "anything good tonight?" The new `tonights-leads` skill gives a short table of NHL

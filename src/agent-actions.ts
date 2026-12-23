@@ -1,13 +1,14 @@
 import { z } from "zod";
-import { filterRuleSchema } from "./agent-read.js";
+import { filterRuleSchema, ruleReference } from "./agent-read.js";
 import { DiscoveryClient, object } from "./discovery.js";
 import { ToolInputError, UpstreamError } from "./errors.js";
 import { StatsApiHttpClient, type JsonResponse, type RequestOptions } from "./http.js";
+import { isoDate, uuid } from "./schemas.js";
 
 const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const text = (max: number) => z.string().trim().min(1).max(max);
-const operationId = z.string().uuid().describe("Generate one UUID per intended create/submission. Retain it and the exact request across ambiguous failures; never generate a new ID merely to retry.");
-const date = z.iso.date();
+const operationId = uuid().describe("One new UUID per intended save or test. Keep it with the exact request and reuse both if the outcome is unclear; never make a new ID just to retry.");
+const date = isoDate();
 const side = z.enum(["over", "under"]);
 const line = z.number().finite().min(0).max(1000);
 const minimumSample = z.number().int().min(10).max(200);
@@ -32,17 +33,30 @@ const schemas = {
   save_filter: z.object({ operation_id: operationId, name: text(100), rule: filterRuleSchema,
     research_idea: z.object({ name: text(60), definition: researchDefinitionSchema }).strict().optional() }).strict(),
   update_saved_filter: z.object({ filter_id: id, revision: id, name: text(100), rule: filterRuleSchema }).strict(),
-  update_saved_research: z.object({ idea_id: z.string().uuid(), revision: id, name: text(60), definition: researchDefinitionSchema }).strict(),
+  update_saved_research: z.object({ idea_id: uuid(), revision: id, name: text(60), definition: researchDefinitionSchema }).strict(),
   start_filter_research: z.object({
     operation_id: operationId, rule: filterRuleSchema.optional(), filter_id: id.optional(), revision: id.optional(),
     start_date: date, end_date: date, season: id, phase: z.enum(["regular", "postseason"]).optional(), game_type: gameType.optional(),
     market: text(100), side, line, min_sample: minimumSample,
   }).strict(),
   list_filter_research: z.object({ limit: z.number().int().min(1).max(25).optional() }).strict(),
-  get_filter_research: z.object({ job_id: z.string().uuid(), mode: z.enum(["status", "result"]).default("status") }).strict(),
-  cancel_filter_research: z.object({ job_id: z.string().uuid() }).strict(),
+  get_filter_research: z.object({ job_id: uuid(), mode: z.enum(["status", "result"]).default("status") }).strict(),
+  cancel_filter_research: z.object({ job_id: uuid() }).strict(),
 };
 export type AgentActionTool = keyof typeof schemas;
+
+// What agents see. validate_filter carries the full rule format; execute() still checks it.
+const definitionReference = z.looseObject({ hypothesis: z.string().optional(),
+  config: z.looseObject({}).describe("The rule's table, split and criteria, plus season, game_type (2 for NHL), window: {start_date, end_date}, market, side, line and min_sample."),
+}).describe("Settings to run the test again, not its results. Use exactly what you tested.");
+const published = {
+  ...schemas,
+  save_filter: schemas.save_filter.extend({ rule: ruleReference,
+    research_idea: z.object({ name: text(60), definition: definitionReference }).strict().optional() }),
+  update_saved_filter: schemas.update_saved_filter.extend({ rule: ruleReference }),
+  update_saved_research: schemas.update_saved_research.extend({ definition: definitionReference }),
+  start_filter_research: schemas.start_filter_research.extend({ rule: ruleReference.optional() }),
+};
 const descriptions: Record<AgentActionTool, string> = {
   save_filter: "Save a new owned filter only when the user explicitly requests a save/create. Optionally save an Angles idea with the identical rule and exact test settings atomically. Required operation_id prevents duplicate creates on retries. Return actual IDs/links and report expiry; never claim a missing paired idea was saved. Requires filters:write; permissions do not replace user intent.",
   update_saved_filter: "Replace an existing owned filter only after explicit user confirmation. Read it first and supply its current revision; conflicting edits fail without overwrite. A tracked filter cannot be replaced: offer a new copy, never create one silently. Does not modify tracking. Requires filters:write.",
@@ -52,7 +66,7 @@ const descriptions: Record<AgentActionTool, string> = {
   get_filter_research: "Read one owned research job's status or result, including frozen inputs, independent frequency/outcome stages, partial failures and report expiry. Respect Retry-After and polling guidance: at least 5 seconds, 15 on unchanged work, stop foreground polling after 10 minutes and retain job ID. Expiry is not an empty result. Does not resubmit or poll automatically.",
   cancel_filter_research: "Request idempotent cancellation of an owned API research job when the user asks to stop it or an agreed research stop condition applies. Return the actual state; cancel_requested is not cancelled. Does not delete completed results or refund an attempt. Requires research:run.",
 };
-export const agentActionTools = Object.entries(schemas).map(([name, inputSchema]) => {
+export const agentActionTools = Object.entries(published).map(([name, inputSchema]) => {
   const readOnly = name === "list_filter_research" || name === "get_filter_research";
   return { name: name as AgentActionTool, inputSchema, description: descriptions[name as AgentActionTool],
     annotations: { readOnlyHint: readOnly, destructiveHint: name.startsWith("update_") || name === "cancel_filter_research",

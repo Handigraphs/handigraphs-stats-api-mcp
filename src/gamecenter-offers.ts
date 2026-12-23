@@ -1,7 +1,7 @@
 import { object } from './discovery.js';
 import { UpstreamError } from './errors.js';
 
-export const CURRENT_OFFERS_HELP = 'For a published NHL watch request include_current_offers=true when advertised: separate current stored exact-line/book/price/ingestion annotations, not part of the published reasoning. Missing/stale/started/unsupported offers stay unavailable; a watch is not betting value.';
+export const CURRENT_OFFERS_HELP = 'NHL only: adds the latest stored price for each published prop. The write-up did not consider these prices, and a missing or stale one stays unavailable.';
 
 export function validateCurrentOffers(packet: Record<string, unknown>): Record<string, unknown> {
   const sidecar = object(packet.current_offers);

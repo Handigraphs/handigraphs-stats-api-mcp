@@ -2,6 +2,7 @@ import { z } from "zod";
 import { object, type DiscoveryClient } from "./discovery.js";
 import { ToolInputError, UpstreamError } from "./errors.js";
 import type { StatsApiHttpClient } from "./http.js";
+import { isoDate } from "./schemas.js";
 
 const PATH = "/api/v1/nhl/game-odds";
 export const GAME_ODDS_PAGE_BYTES = 3584;
@@ -9,7 +10,7 @@ export const GAME_ODDS_PAGE_HELP = "Reduce page_size or request one league_game_
 export const GAME_ODDS_DESCRIPTION = "Read stored NHL pregame moneylines, puck lines and totals for an Eastern date. The slate brief already includes game odds; use this for exact game follow-up. Use league_game_id or follow next_cursor with the same date and page_size (1 to 4). include_price_math=true adds break-even and normalized same-book paired prices when supported (16 KiB complete tool limit). These are price arithmetic, not forecasts. fetched_at is ingestion time; null book is unknown. Stored prices for started/completed games are historical context.";
 
 export const gameOddsSchema = z.object({
-  date: z.iso.date(),
+  date: isoDate(),
   league_game_id: z.string().regex(/^[1-9][0-9]{0,9}$/).optional(),
   page_size: z.number().int().min(1).max(4).optional(),
   cursor: z.string().min(1).max(2048).optional(),

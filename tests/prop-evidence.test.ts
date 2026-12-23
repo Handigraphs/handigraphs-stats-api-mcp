@@ -171,13 +171,11 @@ test("oversized evidence cannot pollute the model context", async (t) => {
 test("twelve-player screen and five-player logs/rates/quotes fit the complete context budget", async (t) => {
   const { api, client } = await fixture(t, "busy_slate");
   const tool = (await client.listTools()).tools.find(item => item.name === "query_stats")!;
-  assert.match(tool.description!, /prop_screen=true and page_size=12/);
-  assert.match(tool.description!, /metrics sog_per_game, icf_per_game, games_played/);
-  assert.match(tool.description!, /Saves: goalies season/);
-  assert.match(tool.description!, /L60\/L120 are minute windows/);
+  assert.match(tool.description!, /tonight's prop leads use get_slate_brief/);
+  assert.match(JSON.stringify(tool.inputSchema.properties!.prop_screen), /describe_resource returns its recipe/);
   const evidenceTool = (await client.listTools()).tools.find(item => item.name === "get_player_prop_evidence")!;
-  assert.match(evidenceTool.description!, /include_season=true for the same exact line/);
-  assert.match(evidenceTool.description!, /five players may exceed the 8 KiB response budget/);
+  assert.match(evidenceTool.description!, /include_season=true and sections/);
+  assert.match(evidenceTool.description!, /too large, use fewer players or sections/);
   assert.doesNotMatch(evidenceTool.description!, /omit include_season/);
   const screen = await client.callTool({ name: "query_stats", arguments: { sport: "nhl", resource: "skaters", split: "L10",
     metrics: ["sog_per_game", "icf_per_game", "games_played"], sort: "-sog_per_game", day: "today",
@@ -202,7 +200,7 @@ const packet = { market: "skater_shots_on_goal", player_ids: ["8478460"], side: 
 test("one evidence call forwards the matchup and opponent-recent sections the server advertises", async (t) => {
   const { api, client } = await fixture(t);
   const tool = (await client.listTools()).tools.find(item => item.name === "get_player_prop_evidence")!;
-  assert.match(tool.description!, /season opponent rank \(side=under gives the under rank\)/);
+  assert.match(tool.description!, /matchup ranks the opponent for that side/);
   assert.match(tool.description!, /opponent_recent/);
   assert.ok(Buffer.byteLength(JSON.stringify(tool), "utf8") <= 2500);
   const result = await client.callTool({ name: "get_player_prop_evidence", arguments: packet });

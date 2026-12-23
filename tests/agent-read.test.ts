@@ -72,8 +72,10 @@ test("official client exposes sixteen focused read tools and preserves native ru
     assert.equal(result.isError, undefined);
     assert.match(JSON.stringify(result), /seconds/);
     assert.match(JSON.stringify(result), /research_worker_unavailable/);
-    assert.match(JSON.stringify(result), /default_sections/);
+    assert.doesNotMatch(JSON.stringify(result), /default_sections/);
   }
+  const account = await connection.client.callTool({ name: "describe_filter_capabilities", arguments: {} });
+  assert.match(JSON.stringify(account), /default_sections/);
   const listed = await connection.client.callTool({ name: "list_saved_filters", arguments: { table: "nhl_skaters", cursor: "cursor&not=a-query", page_size: 2 } });
   assert.match(JSON.stringify(listed), /unsupported_filter/);
   assert.match(JSON.stringify(listed), /next-owned-page/);
@@ -253,8 +255,8 @@ test("Gamecenter selector errors lead to analysis and an exact cited evidence re
   assert.equal(wrong.isError, true);
   const detail = (wrong.structuredContent as { error: { detail: string } }).error.detail;
   assert.match(detail, /Valid sections: summary, context, availability, analysis, evidence/);
-  assert.match(detail, /sections=\["analysis"\] for props and market_reviews/);
-  assert.match(detail, /sections=\["evidence"\] and evidence_ids/);
+  assert.match(detail, /sections=\["analysis"\] for props and market reviews/);
+  assert.match(detail, /sections=\["evidence"\] with evidence_ids/);
   assert.equal(api.requests.some(item => item.authorization), false);
 
   const analysis = await connection.client.callTool({ name: "get_gamecenter_packet", arguments: { ...args, sections: ["analysis"] } });

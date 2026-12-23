@@ -188,7 +188,15 @@ test('fresh official client gets ten global distinct ranks from140 with one prot
   const result = await read({ view: 'shortlist', candidate_limit: 10 });
   assert.equal(result.isError, undefined);
   assert.ok(Buffer.byteLength(JSON.stringify(result)) <= 32768);
-  assert.deepEqual(result.content, [{ type: 'text', text: JSON.stringify(rankedPage()) }]);
+  const answer = JSON.parse((result.content as { text: string }[])[0]!.text);
+  const sent = rankedPage();
+  assert.deepEqual(answer.candidates.map((item: any) => [item.player_id, item.rank, item.market, item.team_context_ref]),
+    sent.candidates.map(item => [item.player_id, item.rank, item.market, item.team_context_ref]));
+  assert.deepEqual(answer.candidates[0].injury, { match: 'unknown', flagged: null });
+  assert.deepEqual(answer.candidates[0].alternative_market_keys, ['skater_points']);
+  assert.deepEqual(answer.team_contexts['42:AAA'], { unresolved_identities: 1, unresolved_names: ['Named unresolved player'],
+    reported_players: [{ player_name: 'Named teammate', status: 'out' }] });
+  assert.deepEqual([answer.coverage, answer.next_cursor], [sent.coverage, sent.next_cursor]);
   const protectedCalls = api.requests.filter(item => item.authorization);
   assert.equal(protectedCalls.length, 1);
   const query = new URL(protectedCalls[0]!.path, api.baseUrl).searchParams;
