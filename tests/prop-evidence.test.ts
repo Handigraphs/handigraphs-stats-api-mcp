@@ -171,8 +171,8 @@ test("oversized evidence cannot pollute the model context", async (t) => {
 test("twelve-player screen and five-player logs/rates/quotes fit the complete context budget", async (t) => {
   const { api, client } = await fixture(t, "busy_slate");
   const tool = (await client.listTools()).tools.find(item => item.name === "query_stats")!;
-  assert.match(tool.description!, /tonight's prop leads use get_slate_brief/);
-  assert.match(JSON.stringify(tool.inputSchema.properties!.prop_screen), /describe_resource returns its recipe/);
+  assert.match(tool.description!, /tonight's prop leads use get_slate_brief alone/);
+  assert.match(JSON.stringify(tool.inputSchema.properties!.prop_screen), /Compact NHL player screen, at most 12 rows/);
   const evidenceTool = (await client.listTools()).tools.find(item => item.name === "get_player_prop_evidence")!;
   assert.match(evidenceTool.description!, /include_season=true and sections/);
   assert.match(evidenceTool.description!, /too large, use fewer players or sections/);

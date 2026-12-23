@@ -47,6 +47,32 @@ test("fresh official clients get bounded compact text and explicit full benchmar
   assert.match(JSON.stringify(full), /cutpoints/);
 });
 
+test("the two-call screen is offered only when the one-call slate brief is off", async t => {
+  for (const enabled of [true, false]) {
+    const api = await startMockApi((request, response) => {
+      const url = new URL(request.url!, "http://localhost");
+      let body: unknown;
+      if (url.pathname === "/api/v1") body = { sports: [{ id: "nhl" }] };
+      else if (url.pathname === "/api/v1/nhl") body = { slate_brief: { enabled }, resources: [{ id: "skaters", href: "/api/v1/nhl/skaters",
+        metrics: "/api/v1/nhl/metrics?resource=skaters", splits: "/api/v1/nhl/splits?resource=skaters", filters: ["split"] }] };
+      else if (url.pathname.endsWith("/metrics")) body = { metrics: { sog_per_game: { scale: "numeric" } } };
+      else if (url.pathname.endsWith("/splits")) body = { default: "season", splits: [{ id: "season" }] };
+      else return false;
+      response.writeHead(200, { "content-type": "application/json" }); response.end(JSON.stringify(body)); return true;
+    }); t.after(() => api.close());
+    const server = createServer({ apiKey: "synthetic", baseUrl: new URL(api.baseUrl), timeoutMs: 1000,
+      discoveryTtlMs: 300000, maxResponseBytes: 1024 * 1024 }, { enablePropEvidence: true });
+    const client = new Client({ name: "recipe", version: "1" });
+    const [ct, st] = InMemoryTransport.createLinkedPair();
+    t.after(async () => { await client.close(); await server.close(); });
+    await Promise.all([server.connect(st), client.connect(ct)]);
+    const result = await client.callTool({ name: "describe_resource", arguments: { sport: "nhl", resource: "skaters" } }) as
+      { isError?: boolean; content: Array<{ text: string }> };
+    assert.equal(result.isError, undefined);
+    assert.equal("research_recipe" in JSON.parse(result.content[0]!.text), !enabled);
+  }
+});
+
 test("the goalie recipe screens current starters with one protected query and no invented recent-start split", async t => {
   const api = await startMockApi((request, response) => {
     const url = new URL(request.url!, 'http://localhost');

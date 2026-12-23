@@ -72,7 +72,11 @@ async function validateOnce(discovery: DiscoveryClient, input: QueryInput, force
   const availableSplits = splitIds(splitsDocument);
 
   if (input.split && !availableSplits.includes(input.split)) {
-    throw new ToolInputError(`Unknown split '${input.split}' for '${input.sport}.${input.resource}'.`);
+    const sameName = availableSplits.filter(id => id.toLowerCase() === input.split!.toLowerCase());
+    if (sameName.length !== 1) {
+      throw new ToolInputError(`Unknown split '${input.split}' for '${input.sport}.${input.resource}'. Choose one of: ${availableSplits.slice(0, 60).join(", ")}.`);
+    }
+    input.split = sameName[0]!;
   }
   for (const metric of input.metrics ?? []) {
     if (!Object.hasOwn(availableMetrics, metric)) throw new ToolInputError(`Unknown metric '${metric}' for '${input.sport}.${input.resource}'.`);

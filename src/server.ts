@@ -70,6 +70,16 @@ export interface ServerDependencies {
   enablePropEvidence?: boolean;
 }
 
+// Clients show this once per connection. It is the only guidance an agent without the plugin skills gets
+// before it picks a tool, so keep it to how many calls a question needs.
+export const INSTRUCTIONS = [
+  "Use the fewest calls that answer the question, then stop.",
+  "Tonight's NHL prop leads take one get_slate_brief call: answer from it, then offer to check one player.",
+  "To check one bet, start with get_player_prop_evidence: it has the record, price and matchup.",
+  "Look up another player, game or price only when the member asks about it.",
+  "Don't list or describe resources unless you need a name you don't have.",
+].join(" ");
+
 export function createServer(config: Config, dependencies: ServerDependencies = {}): McpServer {
   const http = new StatsApiHttpClient(config, dependencies.fetchImpl, dependencies.signal);
   const discovery = dependencies.publicDiscovery ?? new DiscoveryClient(http, config.discoveryTtlMs, dependencies.now);
@@ -77,12 +87,12 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
   const agent = new AgentReadClient(http, discovery, secrets);
   const actions = new AgentActionClient(http, discovery);
   const revision = process.env.HEROKU_SLUG_COMMIT ?? process.env.SOURCE_VERSION;
-  const runtime = { adapter_version: SERVER_VERSION, tool_catalog_revision: "lighter-tools-v1",
+  const runtime = { adapter_version: SERVER_VERSION, tool_catalog_revision: "one-call-leads-v1",
     build_sha: revision && /^[a-f0-9]{40}$/.test(revision) ? revision : null,
     prop_evidence_tool: dependencies.enablePropEvidence === true, slate_brief_tool: true,
     catalog_refresh: "If discovery advertises sections missing from your tool schema, refresh tools or reconnect this same connection." };
-  const server = new McpServer({ name: "handigraphs-stats-api", version: SERVER_VERSION },
-    dependencies.maxToolInputElements === undefined ? {} : { maxToolInputElements: dependencies.maxToolInputElements });
+  const server = new McpServer({ name: "handigraphs-stats-api", version: SERVER_VERSION }, { instructions: INSTRUCTIONS,
+    ...(dependencies.maxToolInputElements === undefined ? {} : { maxToolInputElements: dependencies.maxToolInputElements }) });
 
   server.registerTool("list_resources", {
     title: "List Handigraphs Stats API resources",
@@ -104,7 +114,7 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
 
   server.registerTool("describe_resource", {
     title: "Describe a Handigraphs Stats API resource",
-    description: "Return live metric definitions, units, splits, filters and research recipes. Compact text is the default (no benchmark cutpoints). Use metrics to narrow definitions, or detail=full for benchmark diagnostics.",
+    description: "Return live metric definitions, units, splits and filters for a query_stats call. Compact text is the default (no benchmark cutpoints). Use metrics to narrow definitions, or detail=full for benchmark diagnostics.",
     inputSchema: { sport: sportSchema, resource: resourceSchema,
       detail: z.enum(["compact", "full"]).optional(),
       metrics: z.array(z.string().trim().min(1).max(80)).min(1).max(100).optional() },
@@ -130,7 +140,9 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
           ? invocablePropEvidenceSections(object(api.prop_evidence)) : [] };
     }
     if (detail === "full") return success(description);
-    const recipe = sport === "nhl" && dependencies.enablePropEvidence ? nhlRecipes(resource) : undefined;
+    // The two-call screen is only a fallback. get_slate_brief answers a leads question in one call.
+    const recipe = sport === "nhl" && dependencies.enablePropEvidence && object(description.slate_brief).enabled !== true
+      ? nhlRecipes(resource) : undefined;
     const result = { content: [{ type: "text" as const,
       text: JSON.stringify({ ...compactResource(description, metrics), ...(recipe ? { research_recipe: recipe } : {}) }) }] };
     if (Buffer.byteLength(JSON.stringify(result), "utf8") > 16384) {
@@ -148,8 +160,9 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
   server.registerTool("query_stats", {
     title: "Query Handigraphs stats",
     description: "Query one MLB or NHL stats resource: player or team stats, rankings and splits. Call describe_resource first for metric and split names. Page with cursor."
-      + (dependencies.enablePropEvidence ? " For tonight's prop leads use get_slate_brief; for one player's exact line and price use get_player_prop_evidence." : ""),
-    inputSchema: {
+      + (dependencies.enablePropEvidence ? " For tonight's prop leads use get_slate_brief alone; for one player's exact line and price use get_player_prop_evidence." : ""),
+    // Strict: a dropped input, such as an invented name search, returns other players as if it had worked.
+    inputSchema: z.object({
       sport: sportSchema,
       resource: resourceSchema,
       split: z.string().trim().min(1).max(80).optional(),
@@ -165,7 +178,8 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
         .describe("Use a bare metric for ascending order or prefix it with - for descending, for example -sog_per_game for NHL skaters."),
       team: z.string().trim().min(1).max(20).optional(),
       opponent: z.string().trim().min(1).max(20).optional(),
-      entity_id: z.string().trim().min(1).max(100).optional(),
+      entity_id: z.string().trim().min(1).max(100).optional()
+        .describe("There is no name search. To find a player's ID, send their team and metrics=[\"games_played\"]."),
       day: z.string().trim().min(1).max(32).optional(),
       // Keep disabled sports out of the static catalog. Discovery supplies the options.
       tour: z.string().refine(value => value === "atp" || value === "wta", "Choose a tour from live discovery.").optional()
@@ -182,8 +196,8 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
       matchup_market: z.string().trim().min(1).max(32).optional(),
       matchup_window: z.string().trim().min(1).max(32).optional(),
       ...(dependencies.enablePropEvidence ? { prop_screen: z.boolean().optional()
-        .describe("Compact NHL screen, at most 12 rows. describe_resource returns its recipe.") } : {}),
-    },
+        .describe("Compact NHL player screen, at most 12 rows.") } : {}),
+    }).strict(),
     annotations: { readOnlyHint: true, openWorldHint: true },
   }, (input) => handler(secrets, async () => {
     if (input.prop_screen && (input.sport !== "nhl" || !["skaters", "goalies"].includes(input.resource)
@@ -200,7 +214,7 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
 
   if (dependencies.enablePropEvidence) {
     server.registerTool("get_player_prop_evidence", {
-      description: "Check exact NHL prop lines: recent and season hit rates, the latest stored price and the opponent matchup, for up to five players in one market. For a priced bet send line, side, include_season=true and sections [\"hit_rates\",\"odds\",\"matchup\"]. matchup ranks the opponent for that side; opponent_recent is what the position did against them lately. Add game_logs or opponent_recent only in a follow-up. If the answer is too large, use fewer players or sections. For goalie_saves also check get_goalie_status. A hit rate is not the chance of winning.",
+      description: "Check exact NHL prop lines for players the member names: recent and season hit rates, the latest stored price and the opponent matchup, for up to five players in one market. For a priced bet send line, side, include_season=true and sections [\"hit_rates\",\"odds\",\"matchup\"]. matchup ranks the opponent for that side; opponent_recent is what the position did against them lately. Add game_logs or opponent_recent only in a follow-up. If the answer is too large, use fewer players or sections. For goalie_saves also check get_goalie_status. A hit rate is not the chance of winning.",
       inputSchema: propEvidenceSchema,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     }, (input) => handler(secrets, async () => {

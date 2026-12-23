@@ -30,6 +30,32 @@ test("the tool list stays small enough to load with every message", async t => {
   for (const tool of tools) assert.ok((tool.description ?? "").length <= 700, `${tool.name} description is ${tool.description?.length} characters`);
 });
 
+test("an agent without the plugin skills is told to answer a leads question with one call", async t => {
+  const { client, tools } = await connect(t);
+  const instructions = client.getInstructions() ?? "";
+  assert.match(instructions, /fewest calls/);
+  assert.match(instructions, /prop leads take one get_slate_brief call/);
+  assert.match(instructions, /check one bet, start with get_player_prop_evidence/);
+  assert.ok(instructions.length <= 500, `instructions are ${instructions.length} characters`);
+  const description = (name: string) => tools.find(tool => tool.name === name)!.description!;
+  assert.match(description("get_slate_brief"), /answer from this one call/);
+  assert.match(description("query_stats"), /prop leads use get_slate_brief alone/);
+  assert.match(description("get_player_prop_evidence"), /players the member names/);
+  assert.match(description("get_game_odds"), /not to check prop leads/);
+});
+
+test("a stats question with a made-up input is refused by name instead of returning other players", async t => {
+  const { api, client, tools } = await connect(t);
+  const tool = tools.find(item => item.name === "query_stats")!;
+  assert.equal(tool.inputSchema.additionalProperties, false);
+  assert.match(JSON.stringify(tool.inputSchema.properties!.entity_id), /no name search/);
+  const before = api.requests.length;
+  const result = await client.callTool({ name: "query_stats", arguments: { sport: "mlb", resource: "batters", player_search: "Judge" } });
+  assert.equal(result.isError, true);
+  assert.match(JSON.stringify(result), /player_search/);
+  assert.equal(api.requests.length, before, "refused before any request");
+});
+
 test("only validate_filter publishes the full rule format, and the others say where it is", async t => {
   const { tools } = await connect(t);
   const full = tools.filter(tool => /"lineupOffset"/.test(JSON.stringify(tool.inputSchema))).map(tool => tool.name);
