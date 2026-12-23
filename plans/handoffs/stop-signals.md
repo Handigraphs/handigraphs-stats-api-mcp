@@ -52,10 +52,14 @@ Few runs per cell, so read these as a direction, not an average.
 distribution and Desktop extension checks pass. The tool list is 32,754 bytes for 31 tools. Not tested
 on the hosted sandbox yet.
 
+## Owner's sandbox test
+
+Merged as `439f8d58`. On 2026-12-22 the owner asked both questions in a new chat. Each took one call,
+none failed, and the owner reported that both answers matched. Prices were fresh, so the old-prices
+message has not been seen live. The sign-off is in `docs/fewer-calls-acceptance.md`.
+
 ## Left
 
-- Merge deploys the sandbox. The owner then asks both questions there and the log is counted. That
-  is the real test: earlier agent runs did not predict the owner's counts.
 - The `check-this-bet` skill still asks for three sections. Add `game_logs` with the next plugin version.
 - Most calls in a thorough one-bet answer are one player's splits, one call each. Fewer calls there
   needs an answer that returns several splits at once, which is a REST change.
