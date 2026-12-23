@@ -72,10 +72,12 @@ export interface ServerDependencies {
 
 // Clients show this once per connection. It is the only guidance an agent without the plugin skills gets
 // before it picks a tool, so keep it to how many calls a question needs.
-export const INSTRUCTIONS = [
+const instructions = (propEvidence: boolean) => [
   "Use the fewest calls that answer the question, then stop.",
   "Tonight's NHL prop leads take one get_slate_brief call: answer from it, then offer to check one player.",
-  "To check one bet, make one get_player_prop_evidence call: it has the record, price, matchup and recent games. Answer from it.",
+  propEvidence
+    ? "To check one bet, make one get_player_prop_evidence call: it has the record, price, matchup and recent games. Answer from it."
+    : "To check one bet, use query_stats and say you can't check the exact line or price here.",
   "No leads or no price is an answer: say why, and don't rebuild it from other tools.",
   "Look up another player, game or price only when asked.",
   "Don't list or describe resources unless you need a name you don't have.",
@@ -92,7 +94,7 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
     build_sha: revision && /^[a-f0-9]{40}$/.test(revision) ? revision : null,
     prop_evidence_tool: dependencies.enablePropEvidence === true, slate_brief_tool: true,
     catalog_refresh: "If discovery advertises sections missing from your tool schema, refresh tools or reconnect this same connection." };
-  const server = new McpServer({ name: "handigraphs-stats-api", version: SERVER_VERSION }, { instructions: INSTRUCTIONS,
+  const server = new McpServer({ name: "handigraphs-stats-api", version: SERVER_VERSION }, { instructions: instructions(dependencies.enablePropEvidence === true),
     ...(dependencies.maxToolInputElements === undefined ? {} : { maxToolInputElements: dependencies.maxToolInputElements }) });
 
   server.registerTool("list_resources", {
