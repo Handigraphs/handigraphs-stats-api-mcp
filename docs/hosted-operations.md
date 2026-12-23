@@ -15,8 +15,9 @@ observed and passed on app `3dd38c34` / MCP `a2909a6e` (validated record sha256
 only by a stray gitlink on app main, removed in `b38cc79e` with no runtime change.
 The owner (cjbuskey) chose a recorded sign-off over another campaign. That record
 is preserved verbatim in [the historical acceptance](owner-acceptance-2026-10-24.json).
-The current [Track reads acceptance](track-reads-acceptance.md) covers API 1.34.0
-and tool catalog `track-reads-v1`. The [NHL Recheck acceptance](nhl-recheck-acceptance.md)
+The current [lighter tool list acceptance](lighter-tools-acceptance.md) covers API
+1.37.0 and tool catalog `lighter-tools-v1`. The [Track reads acceptance](track-reads-acceptance.md)
+is preserved in [its dated record](owner-acceptance-2026-12-22-track-reads.json). The [NHL Recheck acceptance](nhl-recheck-acceptance.md)
 is preserved in [its dated record](owner-acceptance-2026-12-21-nhl-recheck.json). The [record before it](owner-acceptance-2026-11-15-nhl-availability.json) covers completed
 [NHL availability and game-cap acceptance](nhl-availability-acceptance.md), spanning
 app `a9c7bd9379b1862ebf105dca58558a042ed24fdd` (contract `1.27.0`) and hosted MCP
