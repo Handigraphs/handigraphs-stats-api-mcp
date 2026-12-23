@@ -83,13 +83,15 @@ export function compactInjurySlate(page: Row): Row {
     ...omit(page, "games", "reports", "players"),
     source: reports.find(item => item.report.source)?.report.source ?? null,
     ...(checked.length ? { reports_checked: { first: checked[0], last: checked.at(-1) } } : {}),
+    how_to_read: "A team with no report or freshness mark has a complete, fresh report. A player with no importance is not a key player.",
     players: players.map(({ player, source }) => ({ team: source!.team,
       ...omitWhen(omit(player, "report", "side", "source_player_id", "league_game_id"),
         { game_time_decision: false, importance: "other", role: null }) })),
     teams: Object.fromEntries(reports.map(({ report, game, team, opponent }) => [team as string, {
       opponent, league_game_id: report.league_game_id, updated_at: report.source_updated_at ?? null,
       ...omitWhen({ report: report.coverage, freshness: report.source_freshness, check_freshness: report.observation_freshness,
-        read_context: game.read_context }, { report: "complete", freshness: "fresh", check_freshness: "fresh", read_context: "pregame" }),
+        ...(game.read_context === "historical_pregame" ? { past_start_time: true } : { read_context: game.read_context }) },
+      { report: "complete", freshness: "fresh", check_freshness: "fresh", read_context: "pregame" }),
       flagged: report.player_count,
     }])),
   };

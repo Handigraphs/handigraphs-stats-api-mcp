@@ -29,7 +29,7 @@ any skill uses. The owner approved these trims on 2026-12-22. No tool is added, 
 | Tool list, every message | 15,696 | 7,539 |
 | Five slate leads | 4,364 | 2,420 |
 | Eight slate leads | 6,349 | 3,533 |
-| Injuries, all 11 games and 72 players | 8,484 | 3,681 |
+| Injuries, all 11 games and 72 players | 8,484 | 3,675 |
 | Filter options, NHL skaters | 4,883 | 1,202 |
 | Filter options, MLB batters | 4,003 | 1,638 |
 

@@ -59,7 +59,7 @@ const report = (league_game_id: string, side: string, extra: Record<string, unkn
   source_updated_at: "2026-12-21T23:51:52+00:00", source_freshness: "fresh", coverage: "complete", player_count: 1, ...extra });
 const injuries = { schema: "nhl-injury-slate-v1", sport: "nhl", date: "2026-12-22", next_cursor: "more",
   games: [{ league_game_id: "1", away_team: "STL", home_team: "TBL", read_context: "pregame", reports: { away: 0, home: 1 } },
-    { league_game_id: "2", away_team: "SJS", home_team: "SEA", read_context: "started", reports: { away: 2, home: 3 } }],
+    { league_game_id: "2", away_team: "SJS", home_team: "SEA", read_context: "historical_pregame", reports: { away: 2, home: 3 } }],
   reports: [report("1", "away"), report("1", "home", { source_freshness: "stale" }), report("2", "away", { coverage: "partial" }),
     { league_game_id: "2", side: "home", coverage: "unavailable", source_freshness: "unknown", player_count: null }],
   players: [{ side: "home", source_player_id: "5", nhl_player_id: "50", player_name: "Listed Goalie", status: "day_to_day",
@@ -77,10 +77,11 @@ test("an injury answer names each player's team and keeps every report that can'
   assert.deepEqual(answer.teams, {
     STL: { opponent: "TBL", league_game_id: "1", updated_at, flagged: 1 },
     TBL: { opponent: "STL", league_game_id: "1", updated_at, freshness: "stale", flagged: 1 },
-    SJS: { opponent: "SEA", league_game_id: "2", updated_at, report: "partial", read_context: "started", flagged: 1 },
+    SJS: { opponent: "SEA", league_game_id: "2", updated_at, report: "partial", past_start_time: true, flagged: 1 },
     SEA: { opponent: "SJS", league_game_id: "2", updated_at: null, report: "unavailable", freshness: "unknown",
-      check_freshness: undefined, read_context: "started", flagged: null } });
+      check_freshness: undefined, past_start_time: true, flagged: null } });
   assert.deepEqual([answer.source, answer.next_cursor, answer.coverage], ["dailyfaceoff", "more", injuries.coverage]);
+  assert.match(answer.how_to_read, /no report or freshness mark has a complete, fresh report/);
   assert.deepEqual(answer.reports_checked, { first: "2026-12-22T02:31:04+00:00", last: "2026-12-22T02:31:04+00:00" });
 });
 
