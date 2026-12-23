@@ -8,6 +8,11 @@
 - Slate leads, the all-games injury report and the filter options are much shorter. They
   no longer repeat a team's details on every player or list a column twice. Lead,
   injury and filter-option field names changed, so read the new answer, not an old example.
+- Asking for tonight's leads now takes one call instead of many. The server tells an agent
+  when an answer is complete, the leads explain their matchup numbers, and
+  `get_slate_brief` returns the ranked list by default.
+- `query_stats` refuses an input it doesn't have, such as a name search. It used to ignore
+  it and return other players. A split name works in any letter case.
 - A bad rule, date or ID is now refused before any request, and the message names the
   field to fix.
 

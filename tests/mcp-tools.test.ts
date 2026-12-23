@@ -28,12 +28,25 @@ test("disabled sports stay out of tool schemas and warm catalog metadata", async
   for (let pass = 0; pass < 2; pass++) {
     const result = await client.callTool({ name: "list_resources", arguments: {} });
     assert.equal(result.isError, undefined);
-    assert.match(JSON.stringify(result), /lighter-tools-v1/);
+    assert.match(JSON.stringify(result), /one-call-leads-v1/);
     assert.doesNotMatch(JSON.stringify(result), /tennis|\b(?:atp|wta)\b/i);
     const denied = await client.callTool({ name: "query_stats", arguments: { sport: "tennis", resource: "players", tour: "wta" } });
     assert.equal(denied.isError, true);
   }
   assert.ok(api.requests.every(req => !req.authorization));
+});
+
+test("a split works in any letter case, and an unknown one lists the real names", async t => {
+  const api = await startMockApi(); t.after(() => api.close());
+  const connection = await connectedClient(api.baseUrl); t.after(() => connection.close());
+  const ask = (split: string) => connection.client.callTool({ name: "query_stats", arguments: { sport: "mlb", resource: "batters", split } });
+  assert.equal((await ask("LAST10")).isError, undefined);
+  assert.match(api.requests.filter(item => item.authorization).at(-1)!.path, /split=last10/);
+  const reads = api.requests.filter(item => item.authorization).length;
+  const unknown = await ask("l10");
+  assert.equal(unknown.isError, true);
+  assert.match(JSON.stringify(unknown), /Choose one of: season, last10\./);
+  assert.equal(api.requests.filter(item => item.authorization).length, reads);
 });
 
 test("legacy stats tools remain usable on an old server and preserve compact uncached pagination", async (t) => {

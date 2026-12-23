@@ -265,6 +265,16 @@ test('advertised whole-list game cap passes unchanged through a fresh client and
   }
 });
 
+test('a leads question without a view gets the ranked list, on the first page and the next', async t => {
+  const { api, read } = await connect(t, cappedDescriptor, (url: URL) => cappedPage(url.searchParams.has('cursor') ? 2 : 0));
+  for (const cursor of [undefined, 'cap-page-two']) {
+    const result = await read({ candidate_limit: 2, max_candidates_per_game: 1, cursor });
+    assert.equal(result.isError, undefined);
+  }
+  const views = api.requests.filter(item => item.authorization).map(item => new URL(item.path, api.baseUrl).searchParams.get('view'));
+  assert.deepEqual(views, ['shortlist', 'shortlist']);
+});
+
 test('unsupported cap and invalid scope or range never issue a protected read', async t => {
   for (const advertised of [descriptor, pagedDescriptor, rankedDescriptor]) {
     const { api, read } = await connect(t, advertised);
@@ -272,7 +282,7 @@ test('unsupported cap and invalid scope or range never issue a protected read', 
     assert.equal(api.requests.filter(item => item.authorization).length, 0);
   }
   const { api, read } = await connect(t, cappedDescriptor);
-  for (const args of [{}, { view: 'research' }, ...[0, 13, 1.5, true].map(cap => ({ view: 'shortlist', max_candidates_per_game: cap }))]) {
+  for (const args of [{ view: 'research' }, ...[0, 13, 1.5, true].map(cap => ({ view: 'shortlist', max_candidates_per_game: cap }))]) {
     assert.equal((await read({ max_candidates_per_game: 1, ...args })).isError, true);
   }
   assert.equal(api.requests.filter(item => item.authorization).length, 0);

@@ -16,7 +16,8 @@ pool/unique counts and source coverage. A partial source pool cannot establish t
 best selection among unavailable data. Alternative market keys remain on each
 candidate and all alternatives remain accessible in research view/evidence tools.
 
-Research view is the default and retains the previous round-robin ordering.
+Research view is the REST default and retains the previous round-robin ordering.
+`get_slate_brief` asks for the shortlist unless `view` says otherwise.
 Shortlist defaults `include_context=false`; research first pages default true and
 all continuations default false. Explicit `include_context=true` adds full game
 context. Each page always includes its candidates' `team_contexts`, including

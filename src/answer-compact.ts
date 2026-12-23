@@ -46,6 +46,10 @@ export function compactSlate(page: Row): Row {
     };
   });
   return {
+    ...(candidates.length ? {
+      next_step: "Answer from this page. Each lead already has its price, records, matchup and injury flag, so don't look leads up one by one. Then offer to check one player.",
+      how_to_read: "matchup.value is what the opponent allows per game this season (for saves, the shots it takes). matchup.rank is out of 32 for the lead's own side: 1 helps it most, 32 least.",
+    } : {}),
     ...omit(page, "relationship_meaning", "report_meaning", "groups", "coverage", "selection_policy", "ranking", "scope",
       "snapshot", "candidates", "team_contexts"),
     groups: rows(page.groups).map(item => omit(item, "side_exclusions")),
@@ -58,6 +62,7 @@ export function compactSlate(page: Row): Row {
     ...(shared.length ? { shared_candidate_warnings: shared } : {}),
     candidates: compact,
     team_contexts: Object.fromEntries(Object.entries(object(page.team_contexts)).map(([key, value]) => [key, {
+      ...(typeof object(value).side === "string" ? { venue: object(value).side } : {}),
       ...omitWhen(omit(value, "drill_down", "league_game_id", "team", "side", "reported_players"),
         { omitted_reported_players: 0, unresolved_identities: 0, unresolved_names: [], omitted_unresolved_names: 0 }),
       reported_players: rows(object(value).reported_players).map(player =>

@@ -47,11 +47,26 @@ test("a slate lead keeps every fact a member sees and drops repeats and server d
   assert.deepEqual(second.matchup, { status: "unavailable", reason: "no_sample" });
   assert.deepEqual(second.injury, { match: "listed", flagged: true, matched_known_entry: true });
   assert.deepEqual([second.warnings, second.future_field], [["injury_report_stale"], "kept"]);
-  assert.deepEqual(answer.team_contexts["2026020597:DAL"], { coverage: "complete", source_freshness: "stale", reported_players: [
+  assert.deepEqual(answer.team_contexts["2026020597:DAL"], { venue: "home", coverage: "complete", source_freshness: "stale", reported_players: [
     { player_name: "Key Teammate", status: "out", importance: "key", role: "F" },
     { player_name: "Doubtful Teammate", status: null, game_time_decision: true, importance: "unknown" }] });
   assert.doesNotMatch(JSON.stringify(answer), /relationships|candidate_id|input_cache|side_exclusions|"evidence"/);
-  assert.ok(size(answer) < size(slate) * 0.65, `${size(answer)} of ${size(slate)}`);
+  // The guidance is a fixed cost, so judge the leads themselves.
+  const { next_step, how_to_read, ...facts } = answer;
+  assert.ok(size(facts) < size(slate) * 0.65, `${size(facts)} of ${size(slate)}`);
+  assert.ok(size({ next_step, how_to_read }) < 400);
+});
+
+test("a page of leads tells the agent it can answer now, and an empty page does not", () => {
+  const answer = compactSlate(structuredClone(slate)) as any;
+  assert.deepEqual(Object.keys(answer).slice(0, 2), ["next_step", "how_to_read"], "read before the leads");
+  assert.match(answer.next_step, /Answer from this page/);
+  assert.match(answer.next_step, /don't look leads up one by one/);
+  assert.match(answer.how_to_read, /1 helps it most, 32 least/);
+  const none = compactSlate({ ...structuredClone(slate), candidates: [], team_contexts: {},
+    coverage: { eligible: 0, returned: 0, outcome: "source_unavailable", selection_status: "unavailable" } }) as any;
+  assert.equal(none.next_step, undefined); assert.equal(none.how_to_read, undefined);
+  assert.equal(none.coverage.outcome, "source_unavailable");
 });
 
 const report = (league_game_id: string, side: string, extra: Record<string, unknown> = {}) => ({ league_game_id, side, source: "dailyfaceoff",

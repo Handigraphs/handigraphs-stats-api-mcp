@@ -7,14 +7,14 @@ import { isoDate } from "./schemas.js";
 
 const PATH = "/api/v1/nhl/slate-brief";
 export const SLATE_BRIEF_BYTES = 32768;
-export const SLATE_BRIEF_DESCRIPTION = "Start here for tonight's NHL prop leads. One call returns prices, recent and season records, matchup and injury flags. For a top N, use view=\"shortlist\" and candidate_limit=N: every eligible prop is ranked by season hit rate minus break-even, one per player. view=\"research\" browses all markets. Follow next_cursor with the same arguments; a snapshot lasts 3 minutes. Tonight only, regular season. Hit rates describe past games, not the chance of winning. Injury not_listed is not medical clearance, and listed goalies are not confirmed. Never pad a short list.";
+export const SLATE_BRIEF_DESCRIPTION = "Start here for tonight's NHL prop leads, and answer from this one call. Each lead has its price, recent and season records, matchup and injury flag, so don't look leads up with other tools. For a top N, use candidate_limit=N: every eligible prop is ranked by season hit rate minus break-even, one per player. Name a stat with markets. view=\"research\" browses all markets. If the member wants more, follow next_cursor with the same arguments within 3 minutes. Tonight only, regular season. Hit rates describe past games, not the chance of winning. Injury not_listed is not medical clearance, and listed goalies are not confirmed. Never pad a short list.";
 export const slateBriefSchema = z.object({
   sport: z.literal("nhl"), date: isoDate(),
   markets: z.array(z.string().regex(/^[a-z0-9_]{1,80}$/)).min(1).max(10)
     .refine(items => new Set(items).size === items.length, "Markets must be unique.").optional(),
   candidate_limit: z.number().int().min(1).max(12).optional().describe("The most leads on a page. coverage.remaining and next_cursor show whether there are more."),
   max_candidates_per_game: z.number().int().min(1).max(12).optional().describe("Shortlist only: the most leads from one game across the whole list."),
-  view: z.enum(['research', 'shortlist']).optional().describe("Use shortlist for the best N. Default research."),
+  view: z.enum(['research', 'shortlist']).optional().describe("Default shortlist, the best N. research browses every market."),
   price_min: z.number().int().min(-100000).max(100000).optional().describe("Lowest American price, default -250. Never loosen it to fill a list."),
   price_max: z.number().int().min(-100000).max(100000).optional().describe("Highest American price, default +300."),
   cursor: z.string().min(1).max(2048).optional().describe("next_cursor from the last page. Start again without it after it expires."),
@@ -42,6 +42,8 @@ export async function readSlateBrief(http: StatsApiHttpClient, discovery: Discov
     && Array.isArray(object(descriptor.shortlist).views)
     && ['research', 'shortlist'].every(view => (object(descriptor.shortlist).views as unknown[]).includes(view));
   if (!v4 && args.view !== undefined) throw new ToolInputError('This API does not advertise v4 ranked views. Explicit view was not ignored; use supported research tools and disclose partial coverage.');
+  // The API browses every market by default. A leads question wants the ranked list.
+  if (v4) args.view ??= 'shortlist';
   const cap = object(object(descriptor.shortlist).max_candidates_per_game);
   if (args.max_candidates_per_game !== undefined && (!v4 || args.view !== 'shortlist'
       || cap.minimum !== 1 || cap.maximum !== 12 || cap.scope !== 'whole_shortlist_after_player_dedup')) {
