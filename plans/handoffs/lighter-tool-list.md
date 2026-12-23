@@ -41,7 +41,9 @@ because leads no longer carry `evidence` or `candidate_id`. Neither script was r
 
 ## Checks
 
-TRIALS
+Full validation profile passed on Windows: 251 tests, 249 pass, 2 skipped. In dry runs over 53
+member messages a small model chose the right tools for 51 and a mid-size model for 53. The two
+misses were extra reads. The live API accepted two rules a model wrote from the shorter options.
 
 ## Remaining
 
