@@ -14,55 +14,51 @@ silently switch connections. If the key or access fails, follow the bundled
 ## Shared business workflow
 
 Give the case for and against one NHL bet at its price. The member decides.
+Never tell the member to bet, how much to stake, or that a bet is value.
 
-## Read a player prop
+## Team bet
 
-1. `query_stats` with `sport="nhl"`, `resource="skaters"` or `"goalies"`,
-   `day="today"`, the player's `team` and one metric, to get the player's ID. Skip
-   this when you have the ID.
-2. `get_player_prop_evidence` with the market, the ID, the exact line and side,
+For a moneyline, puck line, game total or team total use one
+`get_team_market_research` call with `view="evidence"`, Eastern `date`,
+`market` and `team`. Include `side` for totals. Keep the exact signed `line`
+except on moneylines. Without a point, ask for one if no main line returns.
+Send the member's `price_american` only for an exact bet. For Toronto −1.5 at +155,
+send `team="TOR"`, `market="puck_line"`, `line=-1.5`, `price_american=155`.
+Only Toronto gets that quote.
+
+Show the member's break-even separately from the best fresh book and time.
+Without a quote, omit break-even and Edge.
+Give recent and season records with pushes, the grade or reason it's missing,
+and a point for and against. Compare opposite puck lines, scoring versus allowed
+for team totals, or both clubs' records separately for game totals. Edge compares
+past results with the price. Don't force a verdict. If unavailable, say so.
+Stop here.
+
+## Player prop
+
+1. Find unknown player IDs with `query_stats` using `sport="nhl"`, `resource="skaters"`
+   or `"goalies"`, `day="today"`, `team` and one metric.
+2. Use `get_player_prop_evidence` with market, ID, exact line, side,
    `include_season=true` and `sections=["hit_rates","odds","matchup","game_logs"]`.
-   Send both IDs in one call to compare two players on the same market. Without a
-   line, leave it out and use the main line returned. One evidence call is enough:
-   it includes their last five games.
-3. For saves, then `get_goalie_status` once, with today's date and `league_game_id` as
-   the `game_id` in the evidence's `odds`. If the goalie isn't listed to start, say
-   that first.
+   Compare two players in the same market together. Without a line use the main
+   line returned. One evidence call is enough. It includes the last five games.
+3. For saves, also call `get_goalie_status` using today's date and the odds
+   `game_id` as `league_game_id`. Say first if the goalie isn't listed to start.
 
-Markets: `skater_shots_on_goal`, `skater_points`, `skater_point_1plus`,
+Markets include `skater_shots_on_goal`, `skater_points`, `skater_point_1plus`,
 `skater_assists`, `skater_goals`, `skater_anytime_goalscorer`, `skater_blocks`,
 `skater_power_play_points`, `skater_power_play_point_1plus`, `goalie_saves`.
 
 If the evidence tool is missing, use `query_stats` figures and say that you can't
-check the exact line or price.
+check the exact prop line or price.
 
-## Read a side or total
+Use the member's price or the returned price. +104 needs 49.0%, −130 needs 56.5%.
+Compare season and recent records (ten games or five goalie starts). A small
+sample matters and a hit rate is not the chance of winning.
+`matchup.tier` already accounts for the side. Difficult hurts even an under.
 
-`get_game_odds` with today's date and `include_price_math=true`, then
-`get_goalie_status`. Handigraphs has no hit rate for these, so give the price, the
-goalies and what is unknown. Don't force a verdict.
-
-## Judge
-
-- Work out what the price needs. At +104 that is 100 / 204 = 49.0%. At -130 it is
-  130 / 230 = 56.5%. Use the member's price, or the returned one if they gave none.
-- Compare that with the season record first, then the recent one: ten games, or five
-  starts for a goalie. That is a small sample, and a hit rate is not the chance of
-  winning.
-- Say whether their price or the returned one is better, and name the book.
-- `matchup.tier` already accounts for the side: difficult works against this bet,
-  even an under. Use the word, not the rank.
-- Verdict: Supported (season and recent both clear it), Mixed (they disagree, or
-  are within 5 points of it), Not supported (both fall short) or Can't tell
-  (no line, no price or under 10 games this season).
-
-## Answer
-
-Under 150 words:
-
-1. The verdict and the numbers: "Mixed. +104 needs 49.0%. Over in 8 of the last
-   10 games and 19 of 36 this season."
-2. The best point for it and the best point against it, one line each.
-3. The best price now, with its book and time, and anything missing or out of date.
-
-Never tell the member to bet, how much to stake, or that a bet is value.
+Answer in under 150 words. Lead with counts and a verdict. Supported if both
+clear break-even, Not supported if both fall short, Mixed if they disagree
+or are within five points, Can't tell if line or price is missing or season
+under ten games. Give the best point for it and a point against it. Compare
+prices, book and time, noting missing or stale evidence.

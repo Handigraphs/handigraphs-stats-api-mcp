@@ -11,6 +11,7 @@ import { loadHostedConfig, requestConfig } from "../src/hosted-config.js";
 import { serviceAuthorization } from "../src/hosted-auth.js";
 import { createServer } from "../src/server.js";
 import { agentDescriptor, startMockApi, type MockApi } from "./mock-api.js";
+import { teamFixture, checkTeamReads, teamPath } from "./team-markets.js";
 import { checkTrackReads, trackFixture } from "./track.js";
 import { checkShotReads, id as shotId, shotFixture } from "./recheck.js";
 import { checkTennisQueries, tennisFixture } from "./tennis.js";
@@ -153,6 +154,19 @@ test("hosted read-only scope can recheck shots, with a fresh exchange even after
   assert.equal(reads().length, before);
 });
 
+test("hosted team research uses only fresh delegated read credentials", async t => {
+  const issuer = await mockIssuer(teamFixture);
+  t.after(() => issuer.api.close());
+  const host = await gateway(issuer.api);
+  t.after(() => host.shutdown());
+  const { client } = await connected(host.url, SUBJECT_B);
+  t.after(() => client.close());
+  await checkTeamReads(client, issuer.api);
+  const reads = issuer.api.requests.filter(req => req.path === teamPath);
+  assert.equal(new Set(reads.map(req => req.authorization)).size, reads.length);
+  assert.ok(reads.every(req => issuer.exchanges.some(ex => ex.subject === SUBJECT_B && req.authorization === "Bearer " + ex.delegated)));
+});
+
 test("hosted read-only scope reads Track with a fresh exchange each time, and nothing after revocation", async t => {
   const track = trackFixture();
   const issuer = await mockIssuer(track.respond);
@@ -191,7 +205,7 @@ test("official client retains shared schemas, adds hosted evidence and isolates 
   t.after(() => a.client.close()); t.after(() => b.client.close());
   assert.equal(a.transport.sessionId, undefined); assert.equal(b.transport.sessionId, undefined);
   const tools = (await a.client.listTools()).tools;
-  assert.equal(tools.length, 31); assert.equal(tools.some((tool) => tool.name === "configure_api_key"), false);
+  assert.equal(tools.length, 32); assert.equal(tools.some((tool) => tool.name === "configure_api_key"), false);
   const local = createServer(requestConfig(host.config, "hg_test_synthetic_local"), { enableLocalSetup: true,
     setupLauncher: async () => ({ status: "launched", message: "Synthetic helper." }) });
   const localClient = new Client({ name: "local-contract-parity", version: "1" });
@@ -199,7 +213,7 @@ test("official client retains shared schemas, adds hosted evidence and isolates 
   t.after(() => localClient.close()); t.after(() => local.close());
   await Promise.all([local.connect(serverTransport), localClient.connect(clientTransport)]);
   const localTools = (await localClient.listTools()).tools;
-  assert.equal(localTools.length, 31);
+  assert.equal(localTools.length, 32);
   const shared = tools.filter((tool) => tool.name !== "get_player_prop_evidence").map((tool) => (
     tool.name === "query_stats" ? { ...tool,
       description: localTools.find((item) => item.name === "query_stats")!.description,

@@ -1,4 +1,4 @@
 interface:
   display_name: "Tonight's Leads"
-  short_description: "Tonight's NHL props worth a closer look"
+  short_description: "NHL player props and team markets worth a closer look"
   default_prompt: "Use $tonights-leads to find tonight's best NHL shots leads."

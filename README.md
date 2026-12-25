@@ -5,7 +5,7 @@ game logs, hit rates and current ingested quotes. See
 [the two-call workflow](docs/player-prop-research.md) for the candidate example,
 bounds, freshness and backend rollout requirements.
 
-Canonical MCP adapter for the Handigraphs Stats API v1, with supported local stdio distributions and a hosted server at `https://mcp.handigraphs.com/mcp`. Current source, hosted builds and cached client catalogs can expose different capabilities. The current local source exposes 30 business tools, including the original three stats tools:
+Canonical MCP adapter for the Handigraphs Stats API v1, with supported local stdio distributions and a hosted server at `https://mcp.handigraphs.com/mcp`. Current source, hosted builds and cached client catalogs can expose different capabilities. The current local source exposes 31 business tools, including the original three stats tools:
 
 - `list_resources({ sport? })` discovers sports and resources.
 - `describe_resource({ sport, resource })` discovers metrics, canonical units, splits, and supported filters.
@@ -26,6 +26,7 @@ The filter tools require a compatible REST agent contract (implemented against 1
 | Published NHL shots | `list_published_shots`, `get_published_shot` |
 | Your Track results | `list_tracked_rules`, `get_tracked_rule`, `list_tracked_entries` |
 | Stored Gamecenter evidence | `list_gamecenter_games`, `get_gamecenter_packet` |
+| NHL team market screens and exact bets | `get_team_market_research` |
 | Stored NHL game odds | `get_game_odds` |
 | Stored NHL goalie status and injury updates | `get_goalie_status`, `get_injury_updates` |
 | Historical jobs | `start_filter_research`, `list_filter_research`, `get_filter_research`, `cancel_filter_research` |
@@ -41,6 +42,49 @@ Native filter rules differ from `query_stats` numeric filters. Discover support 
 Create/save and job submission require a caller-generated UUID `operation_id`. Keep that UUID and the identical request when recovering an ambiguous failure; it becomes the REST idempotency header. Filter replacement sends the supplied revision as `If-Match`; idea replacement sends its revision in the body. No tool retries or polls automatically. Poll at least five seconds apart, use fifteen seconds for unchanged work, honor longer Retry-After guidance, and stop foreground polling after ten minutes with a resumable job ID. Cancellation reports the actual state, including `cancel_requested`.
 
 Job results retain independent frequency/outcome stages, partial failures, frozen inputs and expiry. Reports currently expire after 24 hours. Saved ideas retain editable settings and a website Run again action, not a permanent report archive. Return only the IDs and website links actually received. The tools expose these requirements in their schemas/descriptions so other MCP clients can use them without the plugin skill.
+
+### Research NHL team markets
+
+Use `get_team_market_research` for full-game moneylines, signed puck lines,
+game totals and team totals. This read-only tool is in both local and hosted
+source. It needs a compatible enabled API and an updated client tool list.
+It does not place bets. The tool takes an Eastern `date` from today through
+seven days ahead. Only regular-season games yet to start are eligible.
+
+| Question | Arguments, using the requested Eastern date |
+| --- | --- |
+| Which team markets look strongest? | `{"date":"2026-12-26"}` |
+| Which games went Over 6 at least 60% of the time for both clubs? | `{"date":"2026-12-26","mode":"screen","market":"game_total","line":6,"side":"over","sample":"L10","min_hit_rate":0.6,"total_mode":"both","sort":"hit_rate"}` |
+| How has Toronto done at −1.5 if my price is +155? | `{"date":"2026-12-26","view":"evidence","market":"puck_line","team":"TOR","line":-1.5,"price_american":155}` |
+
+The default slate requires a favorable last-ten matchup rank (1–10) and
+positive season Edge at the same price. Edge is the observed hit rate minus
+break-even in percentage points. The shortlist is sorted by season Edge.
+For game totals both clubs must clear break-even. Their lower Edge ranks the
+game once. Recent games overlap the season. These figures describe past
+results and do not predict a win or establish value.
+
+With no fresh offers in scope, a Matchup Watchlist can show favorable
+matchups at known points, best rank first. It has no priced comparison.
+A partially priced slate may still have no qualifying selections. Report the
+coverage and reason for an empty result. Never assume a line or mix in
+`get_game_odds` prices. That tool uses a separate stored feed.
+
+Use `mode="screen"` for custom samples, tiers, hit-rate or Edge thresholds,
+sorting and either-team totals. A known point can return score evidence even
+without a price. Screen rates and Edge use the chosen sample. Give the two
+clubs’ game-total records separately. Pushes and missing results stay out of
+the hit-rate denominator. Respect `coverage.remaining` and `byte_limited`.
+For a narrower result, select a market or team. Slate `limit` allows 1–20 rows.
+
+Use `view="evidence"` for a single selection. Give a team code or, for a
+game total, its `league_game_id`. Specify over or under for totals. Omit
+`line` for moneylines. Use a signed puck line and a positive total. Without
+a confirmed main line, ask for a point. Supply `price_american` only for
+an exact bet. This price is separate from the best fresh book in the
+member's preferences. Report its confirmation and expiry. Compare opposite
+handicaps for puck lines, and scoring with opponent allowance for team totals.
+Use `log_limit` for 1–10 games per record. A missing grade has a reason.
 
 ### Recheck NHL shots
 

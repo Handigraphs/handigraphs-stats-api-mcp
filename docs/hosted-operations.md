@@ -354,3 +354,20 @@ Primary implementation references: [Heroku Build API](https://devcenter.heroku.c
 [GitHub workflow runs/review history](https://docs.github.com/en/rest/actions/workflow-runs),
 [artifact provenance and downloads](https://docs.github.com/en/rest/actions/artifacts),
 and the pinned [official scoped token action](https://github.com/actions/create-github-app-token/tree/64ab729a6294000f5aa4a4bc0b73d1f32bc45510).
+
+## NHL team market research
+
+Catalog `team-markets-v1` adds the shared read-only
+`get_team_market_research` tool. It requires enabled contract 1 at
+`GET /api/v1/nhl` under `team_market_research`. The tool sends one
+authenticated JSON POST to `/api/v1/nhl/team-market-research` and returns
+one text block. The API budget is 24 KiB and the complete MCP result is
+bounded at 32 KiB. No automatic retry or game-by-game reads are involved.
+
+Test the shortlist, an explicit screen and an exact signed line on both
+transports. Compare the two clubs’ records, missing points, price attribution,
+watchlist behavior and unavailable grades. Verify that public discovery carries
+no credentials and each protected hosted read uses a fresh delegation.
+Mock checks do not establish client or production acceptance. This runtime
+requires a new owner acceptance and normal production approval. The local
+package, desktop bundle and plugin updates have their own release steps.

@@ -7,7 +7,7 @@ import { isoDate } from "./schemas.js";
 const PATH = "/api/v1/nhl/game-odds";
 export const GAME_ODDS_PAGE_BYTES = 3584;
 export const GAME_ODDS_PAGE_HELP = "Reduce page_size or request one league_game_id.";
-export const GAME_ODDS_DESCRIPTION = "Read stored NHL pregame moneylines, puck lines and totals for an Eastern date. Use it when the member asks about a game's odds, not to check prop leads. Use league_game_id or follow next_cursor with the same date and page_size (1 to 4). include_price_math=true adds break-even and normalized same-book paired prices when supported (16 KiB complete tool limit). These are price arithmetic, not forecasts. fetched_at is ingestion time; null book is unknown. Stored prices for started/completed games are historical context.";
+export const GAME_ODDS_DESCRIPTION = "Stored NHL pregame moneylines, puck lines and totals by Eastern date, not to check prop leads. For team records use get_team_market_research. Send league_game_id or page with next_cursor, same date and page_size (1–4). include_price_math adds break-even and normalized same-book prices, not forecasts. fetched_at is ingestion time. A null book is unknown. After puck drop these prices are historical.";
 
 export const gameOddsSchema = z.object({
   date: isoDate(),

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Local and hosted agents can use `get_team_market_research` with a compatible
+  server to screen NHL team markets or check one exact selection. The bundled
+  skills distinguish this research from stored game odds and player props.
+  Installed clients need updated tools and skills.
+
 ## 0.6.0 - 2026-12-22
 
 - The tool list an agent loads with every message is about half its old size. The tools

@@ -181,7 +181,7 @@ async function main() {
           const compact = await client.callTool({ name: "describe_resource", arguments: { sport, resource } });
           assert.ok(!compact.isError && compact.content.length === 1, "Expected compact Tennis discovery");
           const descriptor = JSON.parse(compact.content[0].text);
-          assert.equal(descriptor.mcp.tool_catalog_revision, "stop-signals-v1");
+          assert.equal(descriptor.mcp.tool_catalog_revision, "team-markets-v1");
           assert.equal(descriptor.detail, "compact");
           assert.ok(description.resource.filters.includes("tour"));
           assert.deepEqual(splitsDocument.filters.tour, ["atp", "wta"]);

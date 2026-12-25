@@ -17,6 +17,7 @@ import { object } from "./discovery.js";
 import { compactPropScreen, invocablePropEvidenceSections, propEvidenceSchema, readPropEvidence, withNextStep } from "./prop-evidence.js";
 import { GAMECENTER_PAGE_BYTES } from "./gamecenter-compact.js";
 import { GAME_ODDS_DESCRIPTION, GAME_ODDS_PAGE_BYTES, GAME_ODDS_PAGE_HELP, gameOddsSchema, readGameOdds } from "./game-odds.js";
+import { TEAM_MARKET_DESCRIPTION, TEAM_MARKET_BYTES, teamMarketSchema, readTeamMarketResearch } from "./team-market-research.js";
 import { NHL_AVAILABILITY_PAGE_BYTES, nhlAvailabilityTools, readNhlAvailability } from "./nhl-availability.js";
 import { compactResource, nhlRecipes } from "./resource-compact.js";
 
@@ -74,13 +75,13 @@ export interface ServerDependencies {
 // before it picks a tool, so keep it to how many calls a question needs.
 const instructions = (propEvidence: boolean) => [
   "Use the fewest calls that answer the question, then stop.",
-  "Tonight's NHL prop leads take one get_slate_brief call: answer from it, then offer to check one player.",
+  "NHL sides, totals and team leads take one get_team_market_research call. Use evidence for one bet, slate for a list.",
+  "Tonight's NHL prop leads take one get_slate_brief call.",
   propEvidence
-    ? "To check one bet, make one get_player_prop_evidence call: it has the record, price, matchup and recent games. Answer from it."
-    : "To check one bet, use query_stats and say you can't check the exact line or price here.",
-  "No leads or no price is an answer: say why, and don't rebuild it from other tools.",
-  "Look up another player, game or price only when asked.",
-  "Don't list or describe resources unless you need a name you don't have.",
+    ? "To check one player prop, make one get_player_prop_evidence call."
+    : "For one player prop, use query_stats and say you can't check the exact line or price here.",
+  "No leads or no price is an answer. Say why and don't rebuild the list.",
+  "Use discovery only for unknown names.",
 ].join(" ");
 
 export function createServer(config: Config, dependencies: ServerDependencies = {}): McpServer {
@@ -90,16 +91,16 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
   const agent = new AgentReadClient(http, discovery, secrets);
   const actions = new AgentActionClient(http, discovery);
   const revision = process.env.HEROKU_SLUG_COMMIT ?? process.env.SOURCE_VERSION;
-  const runtime = { adapter_version: SERVER_VERSION, tool_catalog_revision: "stop-signals-v1",
+  const runtime = { adapter_version: SERVER_VERSION, tool_catalog_revision: "team-markets-v1",
     build_sha: revision && /^[a-f0-9]{40}$/.test(revision) ? revision : null,
-    prop_evidence_tool: dependencies.enablePropEvidence === true, slate_brief_tool: true,
+    prop_evidence_tool: dependencies.enablePropEvidence === true, slate_brief_tool: true, team_market_research_tool: true,
     catalog_refresh: "If discovery advertises sections missing from your tool schema, refresh tools or reconnect this same connection." };
   const server = new McpServer({ name: "handigraphs-stats-api", version: SERVER_VERSION }, { instructions: instructions(dependencies.enablePropEvidence === true),
     ...(dependencies.maxToolInputElements === undefined ? {} : { maxToolInputElements: dependencies.maxToolInputElements }) });
 
   server.registerTool("list_resources", {
     title: "List Handigraphs Stats API resources",
-    description: "List live sports and stats resources from public Handigraphs discovery.",
+    description: "Discover sports and stats resources.",
     inputSchema: { sport: sportSchema.optional() },
     annotations: { readOnlyHint: true, openWorldHint: true },
   }, ({ sport }) => handler(secrets, async () => {
@@ -117,7 +118,7 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
 
   server.registerTool("describe_resource", {
     title: "Describe a Handigraphs Stats API resource",
-    description: "Return live metric definitions, units, splits and filters for a query_stats call. Compact text is the default (no benchmark cutpoints). Use metrics to narrow definitions, or detail=full for benchmark diagnostics.",
+    description: "Get query_stats metrics, units, splits and filters. Narrow with metrics. Use detail=full for benchmarks.",
     inputSchema: { sport: sportSchema, resource: resourceSchema,
       detail: z.enum(["compact", "full"]).optional(),
       metrics: z.array(z.string().trim().min(1).max(80)).min(1).max(100).optional() },
@@ -162,15 +163,15 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
   }).strict();
   server.registerTool("query_stats", {
     title: "Query Handigraphs stats",
-    description: "Query one MLB or NHL stats resource: player or team stats, rankings and splits. Call describe_resource first for metric and split names. Page with cursor."
-      + (dependencies.enablePropEvidence ? " For tonight's prop leads use get_slate_brief alone; for one player's exact line and price use get_player_prop_evidence." : ""),
+    description: "Player or team stats, rankings and splits. Get names from describe_resource. Page with cursor."
+      + (dependencies.enablePropEvidence ? " For tonight's prop leads use get_slate_brief alone. For exact props use get_player_prop_evidence." : ""),
     // Strict: a dropped input, such as an invented name search, returns other players as if it had worked.
     inputSchema: z.object({
       sport: sportSchema,
       resource: resourceSchema,
       split: z.string().trim().min(1).max(80).optional(),
       season: z.string().trim().min(1).max(8).optional()
-        .describe("Optional season from live discovery. NHL uses an eight-digit ID such as 20262027; omit to keep the server default."),
+        .describe("From discovery. NHL uses 8 digits, e.g. 20262027."),
       metrics: z.array(z.string().trim().min(1).max(80))
         .min(1)
         .max(100)
@@ -178,7 +179,7 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
         .optional(),
       filters: z.array(filterSchema).max(5).optional(),
       sort: z.string().trim().min(1).max(81).optional()
-        .describe("Use a bare metric for ascending order or prefix it with - for descending, for example -sog_per_game for NHL skaters."),
+        .describe("Ascending by default. Prefix - for descending, e.g. -sog_per_game."),
       team: z.string().trim().min(1).max(20).optional(),
       opponent: z.string().trim().min(1).max(20).optional(),
       entity_id: z.string().trim().min(1).max(100).optional()
@@ -186,9 +187,9 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
       day: z.string().trim().min(1).max(32).optional(),
       // Keep disabled sports out of the static catalog. Discovery supplies the options.
       tour: z.string().refine(value => value === "atp" || value === "wta", "Choose a tour from live discovery.").optional()
-        .describe("Use an exact tour from live split discovery, only where supported."),
+        .describe("Only if advertised."),
       date: isoDate().optional()
-        .describe("Only if advertised. Use YYYY-MM-DD from 2025-01-01 through seven days ahead Eastern, or use day=today|tomorrow instead."),
+        .describe("If advertised, 2025-01-01 through ET today +7, or day=today|tomorrow."),
       page_size: z.number().int().min(1).max(250).optional(),
       cursor: z.string().trim().min(1).max(4096).optional(),
       stat_format: z.enum(["standard", "compact", "rich"]).optional(),
@@ -217,7 +218,7 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
 
   if (dependencies.enablePropEvidence) {
     server.registerTool("get_player_prop_evidence", {
-      description: "Check exact NHL prop lines for players the member names: recent and season hit rates, the latest stored price and the opponent matchup, for up to five players in one market. For a priced bet send line, side, include_season=true and sections [\"hit_rates\",\"odds\",\"matchup\",\"game_logs\"], then answer from that one call. A skater's game_logs include ice time and attempts. matchup ranks the opponent for that side; opponent_recent, for a follow-up, is what the position did against them lately. If the answer is too large, use fewer players or sections. For goalie_saves also check get_goalie_status. A hit rate is not the chance of winning.",
+      description: "Check NHL props for up to five players the member names in one market. For records, stored price and matchup send line, side, include_season=true and sections [\"hit_rates\",\"odds\",\"matchup\",\"game_logs\"], then answer from that one call. Skater logs include ice time and attempts. matchup ranks the opponent for that side. opponent_recent shows recent results by position. If the answer is too large, use fewer players or sections. For goalie_saves also check get_goalie_status. A hit rate is not the chance of winning.",
       inputSchema: propEvidenceSchema,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     }, (input) => handler(secrets, async () => {
@@ -263,6 +264,20 @@ export function createServer(config: Config, dependencies: ServerDependencies = 
     const result = { content: [{ type: "text" as const, text: JSON.stringify(payload) }] };
     if (Buffer.byteLength(JSON.stringify(result), "utf8") > SLATE_BRIEF_BYTES) {
       throw new UpstreamError({ status: 413, code: "slate_brief_too_large", detail: "With v4 request view=shortlist for global top N, include_context=false or fewer candidates per page. Research continuation preserves all selections. No content was truncated or retried." });
+    }
+    return result;
+  }));
+
+  server.registerTool("get_team_market_research", {
+    description: TEAM_MARKET_DESCRIPTION,
+    inputSchema: teamMarketSchema,
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  }, input => handler(secrets, async () => {
+    const payload = redactCredentialEchoes(await readTeamMarketResearch(http, discovery, input), secrets);
+    const result = { content: [{ type: "text" as const, text: JSON.stringify(payload) }] };
+    if (Buffer.byteLength(JSON.stringify(result)) > TEAM_MARKET_BYTES) {
+      throw new UpstreamError({ status: 413, code: "team_market_research_too_large",
+        detail: "Reduce limit for a slate or log_limit for evidence. No record was truncated." });
     }
     return result;
   }));

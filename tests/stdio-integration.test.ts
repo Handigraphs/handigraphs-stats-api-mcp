@@ -5,8 +5,26 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { startMockApi, startAgentMockApi, startActionMockApi, MOCK_JOB_ID } from "./mock-api.js";
 import { shotFixture, checkShotReads } from "./recheck.js";
+import { teamFixture, checkTeamReads } from "./team-markets.js";
 import { checkTrackReads, trackFixture } from "./track.js";
 import { checkTennisQueries, tennisFixture } from "./tennis.js";
+
+test("official stdio client reads team research on the same API-key connection", async t => {
+  const api = await startMockApi(teamFixture);
+  t.after(() => api.close());
+  const transport = new StdioClientTransport({
+    command: process.execPath, args: [resolve(".test-dist/src/index.js")],
+    env: { HANDIGRAPHS_API_KEY: "hg_test_stdio", HANDIGRAPHS_API_BASE_URL: api.baseUrl }, stderr: "pipe",
+  });
+  let diagnostics = "";
+  transport.stderr?.on("data", chunk => { diagnostics += String(chunk); });
+  const client = new Client({ name: "stdio-teams", version: "1" });
+  t.after(() => client.close());
+  await client.connect(transport);
+  await checkTeamReads(client, api);
+  assert.ok(api.requests.every(req => !req.authorization || req.authorization === "Bearer hg_test_stdio"));
+  assert.doesNotMatch(diagnostics, /hg_test_stdio|price_american|TOR/);
+});
 
 test("official stdio client checks saved and published shots with private read-only requests", async t => {
   const shots = shotFixture();
@@ -107,7 +125,7 @@ test("official stdio client validates and runs a saved filter without saving or 
   const client = new Client({ name: "stdio-agent-test", version: "1" });
   t.after(() => client.close());
   await client.connect(transport);
-  assert.equal((await client.listTools()).tools.length, 30);
+  assert.equal((await client.listTools()).tools.length, 31);
   for (const name of ["validate_filter", "run_filter"]) {
     const result = await client.callTool({ name, arguments: { filter_id: 42, revision: 7 } });
     assert.equal(result.isError, undefined);
