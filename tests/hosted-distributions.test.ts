@@ -97,6 +97,14 @@ test('transport-specific skills preserve the exact common business workflow and 
   const check = businessWorkflow(skills['check-this-bet'].hosted);
   for (const rule of [/get_player_prop_evidence/, /"matchup","game_logs"\]/, /One evidence call is enough/, /The member decides/, /not the chance of\s+winning/,
     /point against it/, /Can't tell/, /Don't force a verdict/, /Never tell the member to bet, how much to stake/]) assert.match(check, rule);
+  for (const text of [check, leads]) {
+    assert.match(text, /get_team_market_research/);
+    assert.doesNotMatch(text, /no hit rate for these/);
+  }
+  assert.match(check, /price_american/);
+  assert.match(leads, /Matchup Watchlist/);
+  assert.match(leads, /season Edge/);
+  assert.match(stats, /get_game_odds/);
   const week = businessWorkflow(skills['review-my-week'].hosted);
   for (const rule of [/list_tracked_rules/, /list_tracked_entries/, /get_tracked_rule/, /needed rate, never with 50%/,
     /never combined/, /One week never decides a rule/, /never recalculate/, /Never suggest tonight's bets, bigger stakes/,
@@ -116,8 +124,8 @@ test('local secret configuration, masked setup and Desktop extension snapshots r
     // Plugin version and one starter prompt changed. Secret configuration is unchanged.
     'plugins/handigraphs-stats-api/.codex-plugin/plugin.json': '633ad8e7da4cc6150190909720162706a12e3e6288e8014ba94eaa0e19438e22',
     'plugins/handigraphs-stats-api/.claude-plugin/plugin.json': '86cd0d276a394feb7bdbbc901f2d48fb0f89566eb4d085eb81f5682b9f77730c',
-    // Version and member-facing copy changed. Secret configuration is unchanged.
-    'mcpb/manifest.json': '721fb1f296bf24d3b3da5bd953227bb309137f1ecf2169f674f63a97626fd7c0',
+    // Team research added. Secret configuration is unchanged.
+    'mcpb/manifest.json': '279ddd8d2013400860fc6525c5c86e957701e905e3e3f0758d943952f2baa2eb',
     'plugins/handigraphs-stats-api/skills/setup-handigraphs-stats-api/SKILL.md': 'a244cb7ee29d4b6c1ecba883eb7e887c8be5dd584b6a8bd80dfa0f7af253dfa9',
     'plugins/handigraphs-stats-api/scripts/configure-macos.mjs': '29e8591b97bf346279fee0804d2f81fd72adaf97f2db14f7876eee4bf171262e',
     'plugins/handigraphs-stats-api/scripts/configure-windows.ps1': '7d0af7e5a94a76f0b5a9ec068c443f3b6556f2397e7dfb1a8ac8894ef18f9298',
@@ -145,13 +153,14 @@ test('official SDK clients retain shared schemas with hosted prop evidence and l
   const { tools: hosted, instructions: hostedInstructions } = await listing(false);
   // Instructions must never send an agent to a tool its own server doesn't have.
   for (const [tools, text] of [[local, localInstructions], [hosted, hostedInstructions]] as const) {
+    assert.match(text, /get_team_market_research/);
     assert.ok(text.length > 0 && text.length <= 500, `instructions are ${text.length} characters`);
     for (const name of text.match(/\b(?:get|list|query|run|save|validate|start)_[a-z_]+\b/g) ?? []) assert.ok(tools.some(tool => tool.name === name), name);
   }
   assert.match(localInstructions, /can't check the exact line or price here/);
   assert.match(hostedInstructions, /make one get_player_prop_evidence call/);
   assert.equal(local.filter(tool => tool.name === 'configure_api_key').length, 1);
-  assert.equal(hosted.length, 31); assert.equal(hosted.some(tool => tool.name === 'configure_api_key'), false);
+  assert.equal(hosted.length, 32); assert.equal(hosted.some(tool => tool.name === 'configure_api_key'), false);
   assert.equal(local.some(tool => tool.name === 'get_player_prop_evidence'), false);
   const shared = hosted.filter(tool => tool.name !== 'get_player_prop_evidence').map(tool =>
     tool.name === 'query_stats' ? { ...tool, description: local.find(item => item.name === 'query_stats')!.description,

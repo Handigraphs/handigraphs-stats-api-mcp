@@ -28,7 +28,7 @@ test("disabled sports stay out of tool schemas and warm catalog metadata", async
   for (let pass = 0; pass < 2; pass++) {
     const result = await client.callTool({ name: "list_resources", arguments: {} });
     assert.equal(result.isError, undefined);
-    assert.match(JSON.stringify(result), /stop-signals-v1/);
+    assert.match(JSON.stringify(result), /team-markets-v1/);
     assert.doesNotMatch(JSON.stringify(result), /tennis|\b(?:atp|wta)\b/i);
     const denied = await client.callTool({ name: "query_stats", arguments: { sport: "tennis", resource: "players", tour: "wta" } });
     assert.equal(denied.isError, true);
@@ -53,7 +53,7 @@ test("legacy stats tools remain usable on an old server and preserve compact unc
   const api = await startMockApi(); t.after(() => api.close());
   const connection = await connectedClient(api.baseUrl); t.after(() => connection.close());
   assert.equal(connection.client.getServerVersion()?.version, "0.6.0");
-  assert.deepEqual((await connection.client.listTools()).tools.map((tool) => tool.name), ["list_resources", "describe_resource", "query_stats", ...agentNames, ...actionNames, "get_slate_brief", "get_game_odds", "get_goalie_status", "get_injury_updates"]);
+  assert.deepEqual((await connection.client.listTools()).tools.map((tool) => tool.name), ["list_resources", "describe_resource", "query_stats", ...agentNames, ...actionNames, "get_slate_brief", "get_team_market_research", "get_game_odds", "get_goalie_status", "get_injury_updates"]);
   const unavailable = await connection.client.callTool({ name: "list_saved_filters", arguments: {} });
   assert.equal(unavailable.isError, true);
   assert.match(JSON.stringify(unavailable), /agent_api_unavailable/);
@@ -111,7 +111,7 @@ test("configured Codex mode keeps query tools and adds secure key rotation", asy
 
   assert.deepEqual(
     (await client.listTools()).tools.map((tool) => tool.name),
-    ["list_resources", "describe_resource", "query_stats", ...agentNames, ...actionNames, "get_slate_brief", "get_game_odds", "get_goalie_status", "get_injury_updates", "configure_api_key"],
+    ["list_resources", "describe_resource", "query_stats", ...agentNames, ...actionNames, "get_slate_brief", "get_team_market_research", "get_game_odds", "get_goalie_status", "get_injury_updates", "configure_api_key"],
   );
   const result = await client.callTool({ name: "configure_api_key", arguments: {} });
   assert.equal(result.isError, undefined);

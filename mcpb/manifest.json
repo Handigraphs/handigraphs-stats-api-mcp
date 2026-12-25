@@ -104,8 +104,12 @@
       "description": "List bounded stored Gamecenter availability for an explicit Eastern date and discovered sport. Retrieve individual packets as needed; this does not generate analysis."
     },
     {
+      "name": "get_team_market_research",
+      "description": "Screen NHL team markets or check one bet on an Eastern date. Slate default: favorable L10 matchup and positive season Edge (both clubs for game totals), or an unpriced Matchup Watchlist. For specific filters use mode=screen, sample and min_hit_rate as a fraction. For view=evidence send market, team, signed line (none for moneyline), side for totals and any member price_american. Keep that price separate from the best book. Missing lines stay unknown. Edge compares past records with break-even, not a forecast."
+    },
+    {
       "name": "get_game_odds",
-      "description": "Read stored NHL pregame moneylines, puck lines and totals for an Eastern date. Use it when the member asks about a game's odds, not to check prop leads. Use league_game_id or follow next_cursor with the same date and page_size (1 to 4). include_price_math=true adds break-even and normalized same-book paired prices when supported (16 KiB complete tool limit). These are price arithmetic, not forecasts. fetched_at is ingestion time; null book is unknown. Stored prices for started/completed games are historical context."
+      "description": "Stored NHL pregame moneylines, puck lines and totals by Eastern date, not to check prop leads. For team records use get_team_market_research. Send league_game_id or page with next_cursor, same date and page_size (1–4). include_price_math adds break-even and normalized same-book prices, not forecasts. fetched_at is ingestion time. A null book is unknown. After puck drop these prices are historical."
     },
     {
       "name": "get_goalie_status",

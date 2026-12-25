@@ -61,7 +61,7 @@ test("official client exposes sixteen focused read tools and preserves native ru
   const api = await startAgentMockApi(); t.after(() => api.close());
   const connection = await connect(api.baseUrl); t.after(() => connection.close());
   const tools = (await connection.client.listTools()).tools;
-  assert.equal(tools.length, 30);
+  assert.equal(tools.length, 31);
   assert.equal(tools.some((item) => /http_request/.test(item.name)), false);
   for (const tool of tools.slice(3, 19)) {
     assert.deepEqual(tool.annotations, { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true });

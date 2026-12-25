@@ -37,12 +37,12 @@ Answer stat questions and game facts. Everything here is read only.
 
 | The member wants | Use |
 |---|---|
-| Tonight's prop leads | `tonights-leads` skill |
-| One bet, price or two players compared | `check-this-bet` skill |
+| Team market screens or prop leads | `tonights-leads` skill |
+| One team bet, player prop or price comparison | `check-this-bet` skill |
 | Their Track results | `review-my-week` skill |
 | Saved filters, tests, bookmarked or published shots | `research-handigraphs-filters` skill |
 | A stat, ranking or team comparison | `query_stats` |
-| Moneyline, puck line or total | `get_game_odds` |
+| Stored game odds only | `get_game_odds` |
 | Tonight's starting goalies | `get_goalie_status` |
 | Injuries | `get_injury_updates` |
 | A GameCenter write-up | `list_gamecenter_games`, then `get_gamecenter_packet` with `format="compact"` |

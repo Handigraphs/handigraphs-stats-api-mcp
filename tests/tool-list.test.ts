@@ -22,7 +22,7 @@ const settings = { start_date: "2025-10-08", end_date: "2026-04-16", season: 202
 
 test("the tool list stays small enough to load with every message", async t => {
   const { tools } = await connect(t);
-  assert.equal(tools.length, 31);
+  assert.equal(tools.length, 32);
   const bytes = Buffer.byteLength(JSON.stringify(tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))));
   t.diagnostic(`tool_list_bytes=${bytes}`);
   // About 8,000 tokens. Before raising this, look for repeated text or a rule copied into a second tool.
@@ -34,8 +34,9 @@ test("an agent without the plugin skills is told to answer a leads question with
   const { client, tools } = await connect(t);
   const instructions = client.getInstructions() ?? "";
   assert.match(instructions, /fewest calls/);
+  assert.match(instructions, /team leads take one get_team_market_research call/);
   assert.match(instructions, /prop leads take one get_slate_brief call/);
-  assert.match(instructions, /check one bet, make one get_player_prop_evidence call/);
+  assert.match(instructions, /check one player prop, make one get_player_prop_evidence call/);
   assert.match(instructions, /No leads or no price is an answer/);
   assert.ok(instructions.length <= 500, `instructions are ${instructions.length} characters`);
   const description = (name: string) => tools.find(tool => tool.name === name)!.description!;
