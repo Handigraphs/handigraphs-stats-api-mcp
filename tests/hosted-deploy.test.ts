@@ -428,6 +428,23 @@ test('workflow boundaries retain pinned source, default-off sandbox, production 
 test('committed owner acceptance names exactly the accepted pair, record and client versions', async () => {
   const value = parseOwnerAcceptance((await readFile(OWNER_ACCEPTANCE_FILE, 'utf8')).replace(/\r\n/g, '\n'));
   assert.equal(value.owner, 'cjbuskey');
+  assert.equal(value.tested_app_sha, 'af4d6c938f5e05b64ced763489aaf1674e895c08');
+  assert.equal(value.tested_mcp_sha, '28011dbae6bc33bd6e3a82eb5e31cc512eaec671');
+  assert.equal(value.accepted_app_sha, value.tested_app_sha);
+  assert.equal(value.accepted_mcp_sha, value.tested_mcp_sha);
+  assert.equal(value.decided_on, '2026-12-25');
+  assert.equal(value.record_sha256, '75396849b6a664b7770f4ee835f9e18a7f057e13e0364d19ac68d4532cba2402');
+  assert.deepEqual(value.clients, { codex_desktop: '26.1016.61520', codex_cli: '0.146.0', claude_code: '2.1.283' });
+  const note = (await readFile('docs/nhl-team-market-acceptance.md', 'utf8')).replace(/\r\n/g, '\n');
+  assert.equal(createHash('sha256').update(note).digest('hex'), value.record_sha256);
+  assert.match(value.summary, /team-markets-v1/);
+  assert.match(value.summary, /Native client versions are historical/);
+  assert.match(value.summary, /Native production approval required/);
+});
+
+test('previous fewer calls acceptance remains intact', async () => {
+  const value = parseOwnerAcceptance((await readFile('docs/owner-acceptance-2026-12-22-fewer-calls.json', 'utf8')).replace(/\r\n/g, '\n'));
+  assert.equal(value.owner, 'cjbuskey');
   assert.equal(value.tested_app_sha, 'a8186bee46994e0ebdaf12c3238306abcefe7427');
   assert.equal(value.tested_mcp_sha, '439f8d58868c8f9553284f7e56343f86282c27e3');
   assert.equal(value.accepted_app_sha, value.tested_app_sha);
