@@ -46,8 +46,9 @@ Job results retain independent frequency/outcome stages, partial failures, froze
 ### Research NHL team markets
 
 Use `get_team_market_research` for full-game moneylines, signed puck lines,
-game totals and team totals. This read-only tool is in both local and hosted
-source. It needs a compatible enabled API and an updated client tool list.
+game totals and team totals. This read-only tool works on the hosted server
+and in local version 0.7.0 with a compatible API. Update the plugin to get the
+latest skills. Refresh the tool list if the tool is missing.
 It does not place bets. The tool takes an Eastern `date` from today through
 seven days ahead. Only regular-season games yet to start are eligible.
 
@@ -168,7 +169,7 @@ and reconnecting.
 | Choice | Plugin / server identity | Authentication | Status |
 | --- | --- | --- | --- |
 | Hosted | `handigraphs-stats-api-hosted` / `handigraphs-stats-hosted` | Browser OAuth with independent consent | Available and recommended. |
-| Local | `handigraphs-stats-api` / `handigraphs-stats` | Existing personal key and secure local setup | Supported. Update to 0.6.0 for shorter answers and one-call leads. Checking one bet at its price needs the hosted connection. |
+| Local | `handigraphs-stats-api` / `handigraphs-stats` | Existing personal key and secure local setup | Update to 0.7.0 for NHL team markets and exact lines. Player prop evidence at a specific price requires the hosted connection. |
 
 Hosted plugin files contain only HTTP URL configuration and five business
 skills; they include no key placeholder, local setup helper or secret setting.

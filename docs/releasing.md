@@ -4,19 +4,19 @@ Releases are published from GitHub Actions. Publishing a GitHub Release whose ta
 matches `v<package.json version>` validates and publishes npm, builds the Claude
 Desktop MCPB, and attaches it. Merging source does not publish a package.
 
-## Prepare 0.6.0
+## Prepare 0.7.0
 
-1. Confirm explicit maintainer authorization to release. PR-08 alone does not authorize
-   a merge, tag, npm publication or hosted rollout.
-2. Verify the fewer-calls build on the hosted server in production before publishing the
-   local distribution. Follow the [hosted release gates](hosted-operations.md).
-   The bump itself changes only version text in `src/`, but it is still a runtime
-   change: the next hosted production deploy needs a new owner acceptance.
-3. In a separately approved release change, align package/lock versions,
-   `src/version.ts`, the local and hosted plugin manifests, Claude
-   marketplace versions and MCPB manifest. The Codex marketplace has no version field.
-   Check 30 shared tools, hosted prop evidence and the separate local setup tool.
-4. Move the Unreleased notes to a dated 0.6.0 heading only when preparing publication.
+1. Confirm maintainer approval for the merge and public release. Merging updates
+   the plugin marketplaces immediately and can trigger the sandbox deployment.
+2. Verify team research on the accepted hosted production build. Follow the
+   [hosted release gates](hosted-operations.md). The deployed build reports 0.6.0
+   and advertises `team-markets-v1`. This release changes `src/version.ts`, so a
+   future hosted production deployment requires fresh runtime acceptance.
+3. Align the package, lockfile, adapter, MCPB, four plugin manifests and both
+   Claude marketplace entries. The Codex marketplace has no version field.
+   Check 31 shared tools, including `get_team_market_research`. Hosted adds
+   player prop evidence. Local Codex setup adds its key setup tool.
+4. Date the 0.7.0 changelog entry for publication.
 5. Run the complete profile on Node 22:
 
    ```console
@@ -38,7 +38,7 @@ Desktop MCPB, and attaches it. Merging source does not publish a package.
 From an authenticated CLI session, substitute the full validated SHA:
 
 ```console
-gh release create v0.6.0 --repo Handigraphs/handigraphs-stats-api-mcp --target <validated-sha> --title "v0.6.0" --notes-file <reviewed-release-notes>
+gh release create v0.7.0 --repo Handigraphs/handigraphs-stats-api-mcp --target <validated-sha> --title "v0.7.0" --notes-file <reviewed-release-notes>
 ```
 
 This creates the tag and triggers `.github/workflows/publish.yml`. Do not run
@@ -46,11 +46,11 @@ This creates the tag and triggers `.github/workflows/publish.yml`. Do not run
 
 ```console
 npm view @handigraphs/stats-api-mcp version
-gh release view v0.6.0 --repo Handigraphs/handigraphs-stats-api-mcp
+gh release view v0.7.0 --repo Handigraphs/handigraphs-stats-api-mcp
 ```
 
-The npm result must be 0.6.0 and the release must contain
-`handigraphs-stats-api-mcp-0.6.0.mcpb`. Verify plugin installation and client tool
+The npm result must be 0.7.0 and the release must contain
+`handigraphs-stats-api-mcp-0.7.0.mcpb`. Verify plugin installation and client tool
 listing against that published version. Do not describe publication as complete
 until both the workflow and artifact checks succeed.
 
