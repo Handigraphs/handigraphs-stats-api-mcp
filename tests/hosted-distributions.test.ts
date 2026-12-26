@@ -22,8 +22,8 @@ test('hosted plugin has distinct IDs, discovery-only HTTP configuration and avai
   });
   assert.deepEqual(value.claudeMarketplace.plugins[0], {
     name: 'handigraphs-stats-api', source: './plugins/handigraphs-stats-api',
-    description: 'Discover MLB and NHL stats, compare NHL shots prices and read your own Track results. Run MLB and NHL filters and save bounded research through a local MCP server.',
-    version: '0.6.0', author: { name: 'Handigraphs' },
+    description: 'Query MLB and NHL stats, research NHL team markets, compare shots prices and review your Track results. Run filters and save bounded research through a local MCP server.',
+    version: '0.7.0', author: { name: 'Handigraphs' },
   });
 });
 
@@ -121,11 +121,10 @@ test('local secret configuration, masked setup and Desktop extension snapshots r
   const hashes: Record<string, string> = {
     'plugins/handigraphs-stats-api/.mcp.json': '7cacb694181825399b58c9a154a16b81889f393c3b987e9906a7864eb6d556c0',
     'plugins/handigraphs-stats-api/mcp.claude.json': 'd554dc2ff9922956a32fa8e053797ae77abf58ac374c2a82766ad7334750dbc4',
-    // Plugin version and one starter prompt changed. Secret configuration is unchanged.
-    'plugins/handigraphs-stats-api/.codex-plugin/plugin.json': '633ad8e7da4cc6150190909720162706a12e3e6288e8014ba94eaa0e19438e22',
-    'plugins/handigraphs-stats-api/.claude-plugin/plugin.json': '86cd0d276a394feb7bdbbc901f2d48fb0f89566eb4d085eb81f5682b9f77730c',
-    // Team research added. Secret configuration is unchanged.
-    'mcpb/manifest.json': '279ddd8d2013400860fc6525c5c86e957701e905e3e3f0758d943952f2baa2eb',
+    // 0.7.0 changes only versions and descriptions in the three local manifests.
+    'plugins/handigraphs-stats-api/.codex-plugin/plugin.json': '9a0c846d0c93c9c451280ea1925778583d3ff7e2fb67301b1bc417b4a677b120',
+    'plugins/handigraphs-stats-api/.claude-plugin/plugin.json': '503107308ff7646c8b9eeaa2edfc149de24790da5da32f291091fb4eebb172ed',
+    'mcpb/manifest.json': '4b3c69ac79369eb92897eb3929881efab22b6ac297fdcd9d64085ef9e40b9dac',
     'plugins/handigraphs-stats-api/skills/setup-handigraphs-stats-api/SKILL.md': 'a244cb7ee29d4b6c1ecba883eb7e887c8be5dd584b6a8bd80dfa0f7af253dfa9',
     'plugins/handigraphs-stats-api/scripts/configure-macos.mjs': '29e8591b97bf346279fee0804d2f81fd72adaf97f2db14f7876eee4bf171262e',
     'plugins/handigraphs-stats-api/scripts/configure-windows.ps1': '7d0af7e5a94a76f0b5a9ec068c443f3b6556f2397e7dfb1a8ac8894ef18f9298',

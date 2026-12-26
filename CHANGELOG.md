@@ -1,11 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 - 2026-12-26
 
-- Local and hosted agents can use `get_team_market_research` with a compatible
-  server to screen NHL team markets or check one exact selection. The bundled
-  skills distinguish this research from stored game odds and player props.
-  Installed clients need updated tools and skills.
+- Screen NHL moneylines, puck lines, game totals and team totals with
+  `get_team_market_research` on the hosted or local server. The default
+  shortlist combines a favorable last-ten matchup grade with positive season
+  Edge. Game totals require both teams to qualify.
+- Check one selection at an exact line and compare your price with the best
+  available quote. If a main line is missing, specify the point to research it.
+  Without fresh prices, the default slate can return a Matchup Watchlist.
+- Update the Codex or Claude Code plugin for the new team workflows in
+  `tonights-leads`, `check-this-bet` and `query-handigraphs-stats`. Refresh the
+  tool list if the new tool is missing. Claude Desktop users can install the
+  0.7.0 extension from this release.
 
 ## 0.6.0 - 2026-12-22
 
