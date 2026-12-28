@@ -43,6 +43,37 @@ Create/save and job submission require a caller-generated UUID `operation_id`. K
 
 Job results retain independent frequency/outcome stages, partial failures, frozen inputs and expiry. Reports currently expire after 24 hours. Saved ideas retain editable settings and a website Run again action, not a permanent report archive. Return only the IDs and website links actually received. The tools expose these requirements in their schemas/descriptions so other MCP clients can use them without the plugin skill.
 
+### Find NHL players who fit several conditions
+
+One NHL rule can mix the player's own stats with their team, the opponent and the goalie
+they face, then put who is left in order. `run_filter` answers in one call: how many
+players are left after each step, and the numbers behind each player. Add
+`"day": "tomorrow"` for tomorrow's list. Tomorrow is for NHL rules only.
+
+For example, “skaters with at least one high-danger chance a game against a team that
+allows a lot of them, weakest goalie first”:
+
+```json
+{
+  "rule": {
+    "table": "nhl_skaters",
+    "split": "season",
+    "criteria": [
+      { "column": "stats.ihdc_per_game", "condition": "gte", "value": 1, "split": "season" },
+      { "column": "opponent:most:high_danger_chances_against_per_game", "condition": "lte", "value": 10, "split": "season" },
+      { "column": "rank_by:opposing_goalie:save_pct", "condition": "eq", "value": "lowest", "split": "season" }
+    ]
+  }
+}
+```
+
+The second line means one of the 10 teams that allow the most. For the forms a step can
+take, with the stats and splits for each, read `connected_steps` in
+`describe_filter_capabilities`. Goalies are the listed starters, and the answer says
+whether each one is confirmed. A saved filter can hold these steps. Past-game tests and
+Track refuse steps about a team, the opponent or the goalie. This needs Stats API 1.50.0
+or later. An older API refuses `day` and these steps.
+
 ### Research NHL team markets
 
 Use `get_team_market_research` for full-game moneylines, signed puck lines,
@@ -169,7 +200,7 @@ and reconnecting.
 | Choice | Plugin / server identity | Authentication | Status |
 | --- | --- | --- | --- |
 | Hosted | `handigraphs-stats-api-hosted` / `handigraphs-stats-hosted` | Browser OAuth with independent consent | Available and recommended. |
-| Local | `handigraphs-stats-api` / `handigraphs-stats` | Existing personal key and secure local setup | Update to 0.7.0 for NHL team markets and exact lines. Player prop evidence at a specific price requires the hosted connection. |
+| Local | `handigraphs-stats-api` / `handigraphs-stats` | Existing personal key and secure local setup | Update to 0.8.0 for NHL matchup filters and tomorrow's list. Player prop evidence at a specific price requires the hosted connection. |
 
 Hosted plugin files contain only HTTP URL configuration and five business
 skills; they include no key placeholder, local setup helper or secret setting.

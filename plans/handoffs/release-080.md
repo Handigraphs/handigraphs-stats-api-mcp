@@ -1,0 +1,70 @@
+# NHL matchup filter release 0.8.0
+
+Claude on Windows owns `codex/nhl_connected_filters-pr10`. The base is
+`cb726e1`. The branch is local and has not been pushed. It is PR-10 of the
+`nhl_connected_filters` plan in the app repository, and the last one.
+
+One NHL filter can now mix the player's own stats with their team, the opponent
+and the goalie they face, then rank who is left. The API does all of it. This
+release adds the `day` input to `run_filter`, tells agents the steps exist, and
+updates the two filter skills. No tool is new. The package, lockfile, adapter
+version, four plugin manifests, Claude marketplace and Desktop extension move to
+0.8.0, and the catalog is `connected-filters-v1`.
+
+## Wait for the API first
+
+Do not merge or publish before Stats API 1.50.0 is live in production. Merging
+updates the plugins at once, and their skill would send agents to steps that
+production still refuses. The check is step 2 of
+[the release guide](../../docs/releasing.md).
+
+## Validation
+
+- The full Node 22 profile passes on Windows: 270 tests, and two macOS-only skips.
+  The production audit, type check, build, package, distribution and Desktop
+  extension checks pass.
+- The built package ran over stdio against the app's PR-08 code on a local
+  loopback address, with sandbox data read only and no real key. Three example
+  filters matched the API's own answers, paging kept the order, and tomorrow's
+  list, wrong stats and wrong days came back in clear words.
+- Against the API before 1.50.0, `day` gets a clear message, filters without it
+  work as before, and the new steps are refused, never ignored.
+- Eight member questions were asked to two models with only the tool list, no
+  skills. Every question about tonight's or tomorrow's players took one
+  capabilities read and one `run_filter` call. The two questions that need other
+  tools went to those tools.
+- That test found two snags, both fixed in the API: agents wrote
+  `rank_by:player:stats.<stat>`, which is now accepted, and an unpublished list
+  for tomorrow now says so and to stop. Before, one agent made 17 calls.
+- The tool list is 33,977 of the 34,000 bytes the test allows. Shorten a
+  description before adding to it.
+
+## Remaining
+
+1. The owner approves the merge and public release.
+2. Confirm the API check above, date the changelog entry, push, open the PR and
+   require the three platform jobs and the aggregate.
+3. Merge, publish the GitHub release at that exact commit, and verify npm, the
+   Desktop asset and the plugins as in the release guide.
+4. Hosted production needs a new owner acceptance for this runtime. What to check
+   is under "NHL matchup filters" in [hosted operations](../../docs/hosted-operations.md).
+5. Afterwards, update the published version in the app repository:
+   `MCP_PACKAGE_VERSION` in `web/backend/services/stats_api_openapi.py`,
+   `AGENTS.md`, `CLAUDE.md` and `.agents/skills/stats-api/SKILL.md`.
+
+## Draft release notes
+
+> **One NHL filter for the player, both teams and the goalie**
+>
+> Ask your agent things like “which skaters with a lot of high-danger chances face a
+> team that allows a lot of them, weakest goalie first?” It now takes one filter instead
+> of several lookups. The answer says how many players are left after each step and shows
+> the numbers behind each one.
+>
+> - It works for tonight and for tomorrow's list, for skaters and goalies.
+> - You can save the filter and open it on the website.
+> - Goalies are the listed starters, with their status. An expected goalie can change.
+> - Testing these filters on past games and tracking them isn't available yet.
+>
+> Hosted connection: update the plugin, then start a new conversation. Local connection:
+> update to 0.8.0. Claude Desktop: install the 0.8.0 extension below.

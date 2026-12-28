@@ -373,3 +373,20 @@ no credentials and each protected hosted read uses a fresh delegation.
 Mock checks do not establish client or production acceptance. This runtime
 requires a new owner acceptance and normal production approval. The local
 package, desktop bundle and plugin updates have their own release steps.
+
+## NHL matchup filters
+
+Catalog `connected-filters-v1` adds no tool. `run_filter` takes an optional `day`, and its
+text and the filter skills explain NHL rules that also use the player's team, the opponent
+and the goalie they face. The rules and answers pass through unchanged, so all matching
+stays in the API. It needs API contract 1.50.0, whose filter capabilities include
+`rule.connected_steps`. An API from before that refuses `day` with
+`invalid_filter_request` and no field name. The tool then says to leave `day` out.
+
+For acceptance, run a skater rule on both transports with a step about the opponent, one
+about the goalie they face and a ranking. Compare the players, their order and the count
+after each step with the website's filter panel for the same rule. Then ask for tomorrow,
+follow `next_cursor` once, and send a stat that doesn't exist to see the allowed names
+come back. Mock checks do not establish client or production acceptance. This runtime
+requires a new owner acceptance and normal production approval. The local package,
+Desktop bundle and plugin updates have their own release steps.

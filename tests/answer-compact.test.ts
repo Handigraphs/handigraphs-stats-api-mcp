@@ -161,6 +161,14 @@ test("filter options list each column once by unit and name only the tools that 
   assert.deepEqual(answer.rule.splits, ["L10", "sea"]);
 });
 
+test("filter options pass on how one NHL rule uses the teams and the goalie", () => {
+  const connected_steps = { columns: ["own_team:<stat>", "opponent:most:<stat>", "rank_by:opposing_goalie:<stat>"], max_who_and_split_pairs: 10,
+    teams: { stats: ["pk_pct"], splits: ["sea", "L10"] }, example: [{ column: "opponent:most:pk_pct", condition: "lte", value: 10, split: "season" }] };
+  const no_numbers = [{ stats: ["saves_per_game"], splits: ["L60"] }];
+  const answer = compactCapabilities({ ...structuredClone(options), rule: { ...structuredClone(options.rule), connected_steps, no_numbers } }) as any;
+  assert.deepEqual([answer.rule.connected_steps, answer.rule.no_numbers], [connected_steps, no_numbers]);
+});
+
 test("filter options keep a different stats name, and keep the full unit list when one unit converts two ways", () => {
   const renamed = structuredClone(options);
   renamed.rule.units.push(unit("avg_ev", "miles_per_hour", { metric: "avg_exit_velocity" }));

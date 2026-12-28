@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.0 - Unreleased
+
+- One NHL filter can mix the player's own stats with their team, the opponent and the
+  goalie they face, then rank who is left. `run_filter` answers in one call with how many
+  players are left after each step and the numbers behind each player.
+- `run_filter` takes `day`: `today`, which is the default, or `tomorrow` for NHL filters.
+- `describe_filter_capabilities` lists the new steps under `connected_steps`, with the
+  stats and splits for each and a working example.
+- Past-game tests and Track refuse steps about a team, the opponent or the goalie for now.
+- Update the Codex or Claude Code plugin for the new part of the
+  `research-handigraphs-filters` skill. Refresh the tool list if `run_filter` has no `day`.
+  Claude Desktop users can install the 0.8.0 extension from this release.
+- This needs Stats API 1.50.0 or later. An older API refuses `day` and the new steps.
+
 ## 0.7.0 - 2026-12-26
 
 - Screen NHL moneylines, puck lines, game totals and team totals with

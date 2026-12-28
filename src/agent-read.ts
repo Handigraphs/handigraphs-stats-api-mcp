@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { compactCapabilities } from "./answer-compact.js";
 import { DiscoveryClient, object, type AgentReadOperation } from "./discovery.js";
-import { ToolInputError } from "./errors.js";
+import { ToolInputError, UpstreamError } from "./errors.js";
 import { compactGamecenterPacket, compactGamecenterPage, GAMECENTER_PAGE_CURSOR } from "./gamecenter-compact.js";
 import { StatsApiHttpClient, type JsonResponse } from "./http.js";
 import { isoDate, uuid } from "./schemas.js";
@@ -29,7 +29,7 @@ export const filterRuleSchema = z.object({
     value: z.union([z.number().finite(), z.string().max(2048)]), split: text(100).optional(),
     orGroup: z.number().int().min(0).max(30).optional(),
     compareColumn: text(100).optional(), compareSplit: text(100).optional(),
-    lineupOffset: z.union([z.literal(-3), z.literal(-2), z.literal(-1), z.literal(1), z.literal(2), z.literal(3)]).optional(),
+    lineupOffset: z.literal([-3, -2, -1, 1, 2, 3]).optional(),
     __hitRate: hitRate.optional(),
   }).strict()).max(30),
   sample_context: z.record(z.string(), z.unknown()).nullable().optional(),
@@ -43,7 +43,8 @@ export const ruleReference = z.looseObject({ table: z.string(), split: z.string(
 
 const selector = { rule: filterRuleSchema.optional(), filter_id: positiveInt.optional(), revision: positiveInt.optional() };
 const validateSchema = z.object(selector).strict();
-const runSchema = z.object({ ...selector, cursor, page_size: positiveInt.max(100).optional() }).strict();
+const runSchema = z.object({ ...selector, day: z.enum(["today", "tomorrow"]).optional().describe("Eastern. Tomorrow is NHL only."),
+  cursor, page_size: positiveInt.max(100).optional() }).strict();
 const gameId = text(200).refine((value) => !/[\\/\u0000-\u001f\u007f]/.test(value) && value !== "." && value !== "..", "Use an opaque game ID from list_gamecenter_games, not a URL or path.");
 const uniqueStrings = (maxItems: number, maxLength: number) => z.array(text(maxLength).refine((value) => !value.includes(","), "Commas are not allowed within a selector.")).min(1).max(maxItems).refine((value) => new Set(value).size === value.length, "Duplicate selectors are not allowed.");
 const GAMECENTER_SECTIONS = ["summary", "context", "availability", "analysis", "evidence"];
@@ -72,7 +73,7 @@ const descriptions: Record<AgentReadTool, string> = {
   list_saved_filters: "List your saved filters, revisions and support diagnostics. Page explicitly with next_cursor; unsupported stored rules remain inspectable.",
   get_saved_filter: "Read one owned saved filter with its exact native rule, revision, support diagnostics and website link.",
   validate_filter: "Validate exactly one draft rule or saved filter ID, optionally requiring its revision. Returns independent save/live/historical support. Does not save or execute the filter. Discover canonical units first.",
-  run_filter: "Run exactly one native draft rule or saved filter against today's Eastern slate. Returns current qualifiers, availability, resolved context and evaluation token. Not a historical test, save or tracking action. Continue with the same selector and next_cursor; changed evaluations can invalidate cursors.",
+  run_filter: "Run one rule or saved filter on today's or tomorrow's players. One NHL rule can mix stats about the player, their team, the opponent and the goalie they face, then rank who is left. Build it from connected_steps in describe_filter_capabilities and send it in one call, not separate stat lookups. NHL answers list how many are left after each step and each player's numbers. Not a past-games test, save or tracking action. For more pages, send the same selector and day with next_cursor. If the list changed, start again.",
   list_saved_research: "List owned saved Angles ideas and source-filter linkage. Ideas retain editable settings; they do not archive temporary reports. Page explicitly with next_cursor.",
   get_saved_research: "Read an owned Angles idea with frozen rule/test settings, source-filter linkage, website link and truthful report expiry. Does not run or restore expired reports.",
   ...shotDescriptions,
@@ -84,6 +85,15 @@ export const agentReadTools = Object.entries(schemas).map(([name, inputSchema]) 
   name: name as AgentReadTool, description: descriptions[name as AgentReadTool],
   inputSchema: name === "run_filter" ? runSchema.extend({ rule: ruleReference.optional() }) : inputSchema,
 }));
+
+/** A server from before `day` refuses the whole request without naming the field. */
+function nameDay(error: unknown): never {
+  if (error instanceof UpstreamError && error.problem.code === "invalid_filter_request" && !error.problem.field_errors) {
+    throw new UpstreamError({ ...error.problem,
+      detail: "This server doesn't take day yet. Leave day out to run today's list, and tell the member that tomorrow's isn't available." });
+  }
+  throw error;
+}
 
 export class AgentReadClient {
   constructor(private readonly http: StatsApiHttpClient, private readonly discovery: DiscoveryClient,
@@ -151,7 +161,8 @@ export class AgentReadClient {
         }
         await this.checkTable(args.rule?.table);
         if (args.rule && Buffer.byteLength(JSON.stringify(args.rule), "utf8") > 32768) throw new ToolInputError("Filter rule exceeds the 32 KiB limit.");
-        return this.call(name === "validate_filter" ? "filters_validate" : "filters_live", {}, {}, { body: args });
+        const answer = this.call(name === "validate_filter" ? "filters_validate" : "filters_live", {}, {}, { body: args });
+        return "day" in args ? answer.catch(nameDay) : answer;
       }
       case "list_gamecenter_games":
       case "get_gamecenter_packet": {

@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "handigraphs-stats-api",
   "display_name": "Handigraphs Stats API",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Query MLB and NHL stats, research NHL team markets, compare shots prices and review your Track results. Run filters and save bounded research through a local MCP server.",
   "long_description": "Discover live metrics, native filter units and historical coverage. Read stored Gamecenter evidence, compare bounded filter ideas, and save a new filter with its Angles settings when requested. Replacement requires confirmation. No betting or automatic tracking.",
   "author": {
@@ -61,7 +61,7 @@
     },
     {
       "name": "run_filter",
-      "description": "Run exactly one native draft rule or saved filter against today's Eastern slate. Returns current qualifiers, availability, resolved context and evaluation token. Not a historical test, save or tracking action. Continue with the same selector and next_cursor; changed evaluations can invalidate cursors."
+      "description": "Run one rule or saved filter on today's or tomorrow's players. One NHL rule can mix stats about the player, their team, the opponent and the goalie they face, then rank who is left. Build it from connected_steps in describe_filter_capabilities and send it in one call, not separate stat lookups. NHL answers list how many are left after each step and each player's numbers. Not a past-games test, save or tracking action. For more pages, send the same selector and day with next_cursor. If the list changed, start again."
     },
     {
       "name": "list_saved_research",

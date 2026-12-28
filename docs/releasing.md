@@ -4,20 +4,22 @@ Releases are published from GitHub Actions. Publishing a GitHub Release whose ta
 matches `v<package.json version>` validates and publishes npm, builds the Claude
 Desktop MCPB, and attaches it. Merging source does not publish a package.
 
-## Prepare 0.7.0
+## Prepare 0.8.0
 
 1. Confirm maintainer approval for the merge and public release. Merging updates
    the plugin marketplaces immediately and can trigger the sandbox deployment.
-2. Verify team research on the accepted hosted production build. Follow the
-   [hosted release gates](hosted-operations.md). The deployed build reports 0.6.0
-   and advertises `team-markets-v1`. This release changes `src/version.ts`, so a
-   future hosted production deployment requires fresh runtime acceptance.
-3. Align the package, lockfile, adapter, MCPB, four plugin manifests and both
+2. Confirm production serves Stats API 1.50.0 or later. In
+   `describe_filter_capabilities` for `nhl_skaters`, `limits.live.date` must be
+   `today_or_tomorrow_eastern` and `rule.connected_steps` must be present. Without
+   them, members who update would be told about steps the API refuses.
+3. This release changes `src/`, so the next hosted production deployment requires
+   fresh runtime acceptance. Follow the [hosted release gates](hosted-operations.md).
+4. Align the package, lockfile, adapter, MCPB, four plugin manifests and both
    Claude marketplace entries. The Codex marketplace has no version field.
-   Check 31 shared tools, including `get_team_market_research`. Hosted adds
-   player prop evidence. Local Codex setup adds its key setup tool.
-4. Date the 0.7.0 changelog entry for publication.
-5. Run the complete profile on Node 22:
+   Check catalog `connected-filters-v1` and 31 shared tools. No tool is new. Hosted
+   adds player prop evidence. Local Codex setup adds its key setup tool.
+5. Date the 0.8.0 changelog entry for publication.
+6. Run the complete profile on Node 22:
 
    ```console
    npm ci
@@ -30,7 +32,7 @@ Desktop MCPB, and attaches it. Merging source does not publish a package.
    npm run mcpb:check
    ```
 
-6. Merge the release PR with explicit approval and confirm CI passes on that commit.
+7. Merge the release PR with explicit approval and confirm CI passes on that commit.
    Confirm the npm version is still available and select that exact validated SHA.
 
 ## Publish only after approval
@@ -38,7 +40,7 @@ Desktop MCPB, and attaches it. Merging source does not publish a package.
 From an authenticated CLI session, substitute the full validated SHA:
 
 ```console
-gh release create v0.7.0 --repo Handigraphs/handigraphs-stats-api-mcp --target <validated-sha> --title "v0.7.0" --notes-file <reviewed-release-notes>
+gh release create v0.8.0 --repo Handigraphs/handigraphs-stats-api-mcp --target <validated-sha> --title "v0.8.0" --notes-file <reviewed-release-notes>
 ```
 
 This creates the tag and triggers `.github/workflows/publish.yml`. Do not run
@@ -46,11 +48,11 @@ This creates the tag and triggers `.github/workflows/publish.yml`. Do not run
 
 ```console
 npm view @handigraphs/stats-api-mcp version
-gh release view v0.7.0 --repo Handigraphs/handigraphs-stats-api-mcp
+gh release view v0.8.0 --repo Handigraphs/handigraphs-stats-api-mcp
 ```
 
-The npm result must be 0.7.0 and the release must contain
-`handigraphs-stats-api-mcp-0.7.0.mcpb`. Verify plugin installation and client tool
+The npm result must be 0.8.0 and the release must contain
+`handigraphs-stats-api-mcp-0.8.0.mcpb`. Verify plugin installation and client tool
 listing against that published version. Do not describe publication as complete
 until both the workflow and artifact checks succeed.
 

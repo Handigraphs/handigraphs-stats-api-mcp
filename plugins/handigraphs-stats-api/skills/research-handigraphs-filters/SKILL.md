@@ -1,6 +1,6 @@
 ---
 name: research-handigraphs-filters
-description: Run, test, save or change the member's own Handigraphs player filters (MLB or NHL), and test a rule on past games. Also for what changed on a saved or published NHL shots idea, and to retest a tracked rule. Use review-my-week for Track results and query-handigraphs-stats for stat lookups.
+description: Run, test, save or change the member's own Handigraphs player filters (MLB or NHL), and test a rule on past games. Use for tonight's or tomorrow's NHL players picked by their own stats, their team, the opponent or the goalie they face. Also for what changed on a saved or published NHL shots idea, and to retest a tracked rule. Use review-my-week for Track results and query-handigraphs-stats for stat lookups.
 ---
 
 # Research Handigraphs filters
@@ -21,12 +21,31 @@ Use these tools for the member's own filters and for testing a rule on past game
 | The member wants | Use |
 |---|---|
 | Run my filter today | `list_saved_filters`, `get_saved_filter`, then `run_filter` with its ID and revision |
+| Who fits tonight or tomorrow? | One rule, below |
 | Does this rule hold up on past games? | Test a rule, below |
 | Retest a tracked rule | Pass the version's `rule` from `get_tracked_rule` unchanged to `validate_filter`, then test it |
 | What changed since I saved this shot? | Recheck a shots idea, below |
 
 Ask which one they mean only when two saved items fit. Running or saving a filter never
 starts tracking and never places a bet. No qualifiers today is a valid answer.
+
+## Find who fits tonight
+
+One NHL rule can mix the player's stats with their team, the opponent and the goalie
+they face, then put who is left in order. Build it from `connected_steps` in
+`describe_filter_capabilities`, then make one `run_filter` call, with `day="tomorrow"`
+for tomorrow. It checks the rule and names any field to fix. Don't join separate stat
+lookups.
+
+- Turn words such as "a lot" into a limit and say which: the 10 most of 32 teams, or an
+  amount for a player or goalie.
+- Give how many are left after each step, then the players in the order returned with
+  the numbers behind them. If nobody is left, name the step that emptied the list. A
+  null count means nobody could be checked, not that nobody fits.
+- An expected goalie is not confirmed. A skater with no listed goalie can't pass a limit
+  on that goalie.
+- Past games and Track can't use steps about a team, the opponent or the goalie they
+  face yet. Say so. Never drop them to make a test work.
 
 ## Test a rule
 
