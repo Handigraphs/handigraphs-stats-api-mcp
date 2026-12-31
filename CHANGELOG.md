@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.0 - Unreleased
+## 0.8.0 - 2026-12-31
 
 - One NHL filter can mix the player's own stats with their team, the opponent and the
   goalie they face, then rank who is left. `run_filter` answers in one call with how many

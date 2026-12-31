@@ -1,5 +1,27 @@
 # NHL matchup filter release 0.8.0
 
+## Release checkpoint · 2026-12-31
+
+Codex on Windows is preparing `codex/release-mcp-080` from `a26223c`.
+It carries the three NHL adapter commits through `416842a`. The code checkpoint
+is `dc4a392a76f009f767916ee506f5b631f7adb978`. The following commit dates the
+changelog and records this handoff. The only lockfile differences from the
+prepared work are the two dependency updates already on main.
+
+The production API reports 1.54.0. A hosted capabilities read confirmed NHL
+connected steps, today and tomorrow Eastern, NHL Test availability and the
+Team Stats count rule. Node 22 on Windows passed 275 tests with two macOS
+skips. The production audit was clean. Type checks, build, package,
+distributions and unsigned Desktop bundle checks passed. The development
+audit reported three high findings in the MCPB tooling dependency tree.
+
+The owner requested publication. Verify all platform checks on the PR and
+merge commit, then publish and verify npm and the Desktop extension.
+Hosted production needs separate runtime acceptance and environment approval.
+Earlier preparation notes below describe the state before this checkpoint.
+
+## Original preparation
+
 Claude on Windows owns `codex/nhl_connected_filters-pr10`. The base is
 `cb726e1`. The branch is local and has not been pushed. It is PR-10 of the
 `nhl_connected_filters` plan in the app repository, and the last one.
