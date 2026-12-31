@@ -1,5 +1,18 @@
 # NHL matchup filter release 0.8.0
 
+## Hosted acceptance · December 31, 2026
+
+Codex on Windows owns `codex/hosted-acceptance-080` from `cb3682018f147383fcda9847b8bbd37219e926a6`.
+The acceptance checkpoint is `c5d76550a90a57eb7a6963da3d7545f07287a5ee`. This handoff follows that commit.
+Release 0.8.0 is published and both artifacts returned the same 31-tool catalog.
+See the [accepted pair and results](../../docs/nhl-matchup-filter-acceptance.md)
+for sandbox counts, the two research jobs, revocation and cleanup. The earlier
+record is archived. No runtime or approval logic changed. The full Node 22
+profile passed with 276 tests and two macOS skips on Windows. All 29 deployment
+tests passed again after preserving the operations guide's UTF-8 encoding.
+Next, verify PR checks, the merge and runtime comparison, then use the normal
+production workflow with the human environment gate and check the native clients.
+
 ## Release checkpoint · 2026-12-31
 
 Codex on Windows is preparing `codex/release-mcp-080` from `a26223c`.
