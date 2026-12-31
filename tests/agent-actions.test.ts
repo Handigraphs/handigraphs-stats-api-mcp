@@ -100,6 +100,66 @@ test("all four native targets pass exact declared settings without translating m
   }
 });
 
+test("an NHL average has no side or line, in a test and in a saved idea that is edited later", async (t) => {
+  const api = await startActionMockApi(); t.after(() => api.close());
+  const { client, close } = await connect(api.baseUrl); t.after(close);
+  const goalies = { table: "nhl_goalies", split: "season", criteria: [{ column: "opponent:most:corsi_for", condition: "lte", value: 10, split: "L10" }] };
+  const average = { ...settings, market: "goalie_saves", side: null, line: null };
+  const { start_date, end_date, ...grade } = average;
+  const idea = { config: { ...goalies, ...grade, window: { start_date, end_date } } };
+  const sent = () => JSON.parse(api.requests.filter((request) => request.body).at(-1)!.body!);
+  const calls = [
+    ["start_filter_research", { operation_id, rule: goalies, ...average }],
+    ["start_filter_research", { operation_id: operation_id.replace(/3$/, "4"), filter_id: 42, revision: 7, ...average }],
+    ["save_filter", { operation_id: operation_id.replace(/3$/, "5"), name: "Saves", rule: goalies, research_idea: { name: "Average saves", definition: idea } }],
+    // The API stores the version on these ideas, so an agent that reads one and edits it sends it back.
+    ["update_saved_research", { idea_id: MOCK_IDEA_ID, revision: 2, name: "Average saves", definition: { config: { ...idea.config, nhl_test_version: 2 } } }],
+  ] as const;
+  for (const [name, args] of calls) {
+    const result = await client.callTool({ name, arguments: args });
+    assert.equal(result.isError, undefined, `${name} ${JSON.stringify(result.content)}`);
+    const { operation_id: _, idea_id: __, ...body } = args as Record<string, unknown>;
+    assert.deepEqual(sent(), body, name);
+  }
+  const before = api.requests.length;
+  for (const [name, args, reason] of [
+    ["start_filter_research", { operation_id, rule: goalies, ...average, line: 24.5 }, /both side and line/],
+    ["start_filter_research", { operation_id, rule: goalies, ...average, side: "over" }, /both side and line/],
+    ["start_filter_research", { operation_id, rule: goalies, ...average, side: undefined, line: undefined }, /side/],
+    ["start_filter_research", { operation_id, rule: { ...rule, table: "batters" }, ...average, game_type: undefined, phase: "regular", season: 2026 }, /MLB tests need a side and a line/],
+    ["save_filter", { operation_id, name: "Saves", rule: goalies, research_idea: { name: "Half", definition: { config: { ...idea.config, line: 24.5 } } } }, /both side and line/],
+  ] as Array<[string, Record<string, unknown>, RegExp]>) {
+    const refused = await client.callTool({ name, arguments: args });
+    assert.equal(refused.isError, true, name); assert.match(JSON.stringify(refused), reason);
+  }
+  assert.equal(api.requests.length, before, "refused before any request");
+});
+
+test("testing a team filter returns the API's reason, not advice about game_type", async (t) => {
+  const message = "Test on past games and Track work with player filters only.";
+  const api = await startActionMockApi((request, response) => {
+    if (request.method !== "POST") return false;
+    response.writeHead(400, { "content-type": "application/problem+json" });
+    response.end(JSON.stringify({ code: "unsupported_research_rule", detail: "Unsupported.", field_errors: { criteria: [{ code: "team_filters_not_supported", message }] } })); return true;
+  }); t.after(() => api.close());
+  const { client, close } = await connect(api.baseUrl); t.after(close);
+  const team = { table: "hockey-team-stats", split: "season", criteria: [{ column: "stats.goals_for_per_game", condition: "gte", value: 3 }] };
+  const result = await client.callTool({ name: "start_filter_research", arguments: { operation_id, rule: team, ...settings } });
+  assert.equal(result.isError, true); assert.match(JSON.stringify(result), new RegExp(message)); assert.doesNotMatch(JSON.stringify(result), /game_type/);
+});
+
+test("saving or replacing a team filter keeps its skater count", async (t) => {
+  const api = await startActionMockApi(); t.after(() => api.close());
+  const { client, close } = await connect(api.baseUrl); t.after(close);
+  const team = { table: "hockey-team-stats", split: "season", criteria: [
+    { column: "own_skaters:ihdc_per_game", condition: "gte", value: 1, split: "L10", count: { condition: "gte", value: 4 } }] };
+  for (const [name, args] of [["save_filter", { operation_id, name: "Deep lineups", rule: team }],
+    ["update_saved_filter", { filter_id: 42, revision: 7, name: "Deep lineups", rule: team }]] as const) {
+    assert.equal((await client.callTool({ name, arguments: args })).isError, undefined, name);
+    assert.deepEqual(JSON.parse(api.requests.filter((request) => request.body).at(-1)!.body!).rule, team, name);
+  }
+});
+
 test("strict schemas reject missing intent-independent safety fields, ambiguous selectors and invalid windows before protected calls", async (t) => {
   const api = await startActionMockApi(); t.after(() => api.close());
   const { client, close } = await connect(api.baseUrl); t.after(close);

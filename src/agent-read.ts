@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { compactCapabilities } from "./answer-compact.js";
 import { DiscoveryClient, object, type AgentReadOperation } from "./discovery.js";
-import { ToolInputError } from "./errors.js";
+import { ToolInputError, UpstreamError } from "./errors.js";
 import { compactGamecenterPacket, compactGamecenterPage, GAMECENTER_PAGE_CURSOR } from "./gamecenter-compact.js";
 import { StatsApiHttpClient, type JsonResponse } from "./http.js";
 import { isoDate, uuid } from "./schemas.js";
@@ -11,7 +11,7 @@ import { trackDescriptions, trackedEntries, trackedRule, trackedRules, trackQuer
 import { CURRENT_OFFERS_HELP, validateCurrentOffers } from './gamecenter-offers.js';
 
 const text = (max: number) => z.string().min(1).max(max);
-const table = text(64).describe("Use a table from describe_filter_capabilities: batters, starters, nhl_skaters or nhl_goalies.");
+const table = text(64).describe("batters, starters, nhl_skaters, nhl_goalies or hockey-team-stats.");
 const cursor = text(2048).optional();
 const positiveInt = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const hitRate = z.object({
@@ -29,21 +29,23 @@ export const filterRuleSchema = z.object({
     value: z.union([z.number().finite(), z.string().max(2048)]), split: text(100).optional(),
     orGroup: z.number().int().min(0).max(30).optional(),
     compareColumn: text(100).optional(), compareSplit: text(100).optional(),
-    lineupOffset: z.union([z.literal(-3), z.literal(-2), z.literal(-1), z.literal(1), z.literal(2), z.literal(3)]).optional(),
+    lineupOffset: z.literal([-3, -2, -1, 1, 2, 3]).optional(),
+    count: z.object({ condition: z.enum(["gte", "lte"]), value: z.number().int().min(0).max(18) }).strict().optional(),
     __hitRate: hitRate.optional(),
   }).strict()).max(30),
   sample_context: z.record(z.string(), z.unknown()).nullable().optional(),
-}).strict().describe("Native saved-filter rule. Discover canonical units and support; preserve grouping, comparisons and sample context. This is not query_stats numeric filter syntax.");
+}).strict().describe("The saved-filter format, not query_stats filters. Keep grouping, comparisons and sample context.");
 
 // validate_filter publishes the full rule format. The other tools point to it, so an
 // agent reads it once. Every tool still checks the full format before any request.
 export const ruleReference = z.looseObject({ table: z.string(), split: z.string(),
   criteria: z.array(z.looseObject({})).describe("Each is {column, condition, value, ...} as in validate_filter."),
-}).describe("The exact rule validate_filter accepted, or one a saved or tracked item returned. Pass it unchanged.");
+}).describe("A rule validate_filter accepted, or one from a saved or tracked item. Pass it unchanged.");
 
 const selector = { rule: filterRuleSchema.optional(), filter_id: positiveInt.optional(), revision: positiveInt.optional() };
 const validateSchema = z.object(selector).strict();
-const runSchema = z.object({ ...selector, cursor, page_size: positiveInt.max(100).optional() }).strict();
+const runSchema = z.object({ ...selector, day: z.enum(["today", "tomorrow"]).optional().describe("Eastern. Tomorrow is NHL only."),
+  cursor, page_size: positiveInt.max(100).optional() }).strict();
 const gameId = text(200).refine((value) => !/[\\/\u0000-\u001f\u007f]/.test(value) && value !== "." && value !== "..", "Use an opaque game ID from list_gamecenter_games, not a URL or path.");
 const uniqueStrings = (maxItems: number, maxLength: number) => z.array(text(maxLength).refine((value) => !value.includes(","), "Commas are not allowed within a selector.")).min(1).max(maxItems).refine((value) => new Set(value).size === value.length, "Duplicate selectors are not allowed.");
 const GAMECENTER_SECTIONS = ["summary", "context", "availability", "analysis", "evidence"];
@@ -68,11 +70,11 @@ const schemas = {
 };
 export type AgentReadTool = keyof typeof schemas;
 const descriptions: Record<AgentReadTool, string> = {
-  describe_filter_capabilities: "Discover fresh account capabilities, permissions, native rule metrics/units, markets, dates, coverage, worker readiness and budgets. Specify a table for detailed rules. Saving support does not imply live or historical support.",
+  describe_filter_capabilities: "Read current account permissions, rule metrics/units, markets, dates, coverage, worker readiness and budgets. Specify a table for detailed rules. Saving support does not imply live or historical support.",
   list_saved_filters: "List your saved filters, revisions and support diagnostics. Page explicitly with next_cursor; unsupported stored rules remain inspectable.",
-  get_saved_filter: "Read one owned saved filter with its exact native rule, revision, support diagnostics and website link.",
-  validate_filter: "Validate exactly one draft rule or saved filter ID, optionally requiring its revision. Returns independent save/live/historical support. Does not save or execute the filter. Discover canonical units first.",
-  run_filter: "Run exactly one native draft rule or saved filter against today's Eastern slate. Returns current qualifiers, availability, resolved context and evaluation token. Not a historical test, save or tracking action. Continue with the same selector and next_cursor; changed evaluations can invalidate cursors.",
+  get_saved_filter: "Read one saved filter with its exact rule, revision, support diagnostics and website link.",
+  validate_filter: "Check one draft rule or saved filter ID, optionally requiring its revision. Returns separate save/live/historical support. Does not save or run it. Discover canonical units first.",
+  run_filter: "Run one rule or saved filter on today's or tomorrow's players. One NHL rule can mix stats about the player, their team, the opponent and the goalie they face, then rank who is left; table hockey-team-stats finds teams and can count skaters on either side. Build it from connected_steps in describe_filter_capabilities and send it in one call, not separate stat lookups. NHL answers list how many are left after each step and the numbers behind each one. Doesn't test past games, save or track. For more pages, send the same selector and day with next_cursor. If the list changed, start again.",
   list_saved_research: "List owned saved Angles ideas and source-filter linkage. Ideas retain editable settings; they do not archive temporary reports. Page explicitly with next_cursor.",
   get_saved_research: "Read an owned Angles idea with frozen rule/test settings, source-filter linkage, website link and truthful report expiry. Does not run or restore expired reports.",
   ...shotDescriptions,
@@ -84,6 +86,15 @@ export const agentReadTools = Object.entries(schemas).map(([name, inputSchema]) 
   name: name as AgentReadTool, description: descriptions[name as AgentReadTool],
   inputSchema: name === "run_filter" ? runSchema.extend({ rule: ruleReference.optional() }) : inputSchema,
 }));
+
+/** A server from before `day` refuses the whole request without naming the field. */
+function nameDay(error: unknown): never {
+  if (error instanceof UpstreamError && error.problem.code === "invalid_filter_request" && !error.problem.field_errors) {
+    throw new UpstreamError({ ...error.problem,
+      detail: "This server doesn't take day yet. Leave day out to run today's list, and tell the member that tomorrow's isn't available." });
+  }
+  throw error;
+}
 
 export class AgentReadClient {
   constructor(private readonly http: StatsApiHttpClient, private readonly discovery: DiscoveryClient,
@@ -151,7 +162,8 @@ export class AgentReadClient {
         }
         await this.checkTable(args.rule?.table);
         if (args.rule && Buffer.byteLength(JSON.stringify(args.rule), "utf8") > 32768) throw new ToolInputError("Filter rule exceeds the 32 KiB limit.");
-        return this.call(name === "validate_filter" ? "filters_validate" : "filters_live", {}, {}, { body: args });
+        const answer = this.call(name === "validate_filter" ? "filters_validate" : "filters_live", {}, {}, { body: args });
+        return "day" in args ? answer.catch(nameDay) : answer;
       }
       case "list_gamecenter_games":
       case "get_gamecenter_packet": {

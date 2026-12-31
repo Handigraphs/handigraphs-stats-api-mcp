@@ -1,7 +1,7 @@
 {
   "name": "handigraphs-stats-api",
   "displayName": "Handigraphs Stats API",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Query MLB and NHL stats, research NHL team markets, compare shots prices and review your Track results. Run filters and save bounded research through a local MCP server.",
   "author": {
     "name": "Handigraphs",

@@ -61,7 +61,7 @@ export async function startMockApi(custom?: (request: IncomingMessage, response:
 // Fixture follows the app's 1.11.0 descriptor; no live account or API key.
 export function agentDescriptor(): Record<string, unknown> {
   return {
-    tables: ["batters", "starters", "nhl_skaters", "nhl_goalies"],
+    tables: ["batters", "starters", "nhl_skaters", "nhl_goalies", "hockey-team-stats"],
     operations: {
       capabilities: { method: "GET", path: "/api/v1/agent/capabilities" },
       filters_read: { method: "GET", path: "/api/v1/filters" },

@@ -373,3 +373,29 @@ no credentials and each protected hosted read uses a fresh delegation.
 Mock checks do not establish client or production acceptance. This runtime
 requires a new owner acceptance and normal production approval. The local
 package, desktop bundle and plugin updates have their own release steps.
+
+## NHL matchup filters
+
+Catalog `connected-filters-v1` adds no tool. `run_filter` takes an optional `day`, and its
+text and the filter skills explain NHL rules that also use the player's team, the opponent
+and the goalie they face. The rules and answers pass through unchanged, so all matching
+stays in the API. It needs API contract 1.50.0, whose filter capabilities include
+`rule.connected_steps`. An API from before that refuses `day` with
+`invalid_filter_request` and no field name. The tool then says to leave `day` out.
+Team filters use the table `hockey-team-stats` and need contract 1.53.0. A step that counts
+skaters has a `count` of `{condition, value}`. An API from before that doesn't advertise the
+table, so the tool refuses it without a request.
+
+`start_filter_research` takes null for both `side` and `line` to test an NHL average, which
+needs contract 1.51.0. One null alone, or an MLB test without a line, is refused without a
+request. Past-game tests refuse team filters, and the answer carries the API's reason.
+
+For acceptance, run a skater rule on both transports with a step about the opponent, one
+about the goalie they face and a ranking. Compare the players, their order and the count
+after each step with the website's filter panel for the same rule. Then ask for tomorrow,
+follow `next_cursor` once, and send a stat that doesn't exist to see the allowed names
+come back. Run one team filter with a skater count too, and compare its teams and counts
+with Team Stats. Test the skater rule on one week of past games with a line, then again with
+null for both `side` and `line`. Mock checks do not establish client or production acceptance. This runtime
+requires a new owner acceptance and normal production approval. The local package,
+Desktop bundle and plugin updates have their own release steps.

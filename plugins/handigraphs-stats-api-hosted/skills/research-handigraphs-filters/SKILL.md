@@ -1,6 +1,6 @@
 ---
 name: research-handigraphs-filters
-description: Run, test, save or change the member's own Handigraphs player filters (MLB or NHL), and test a rule on past games. Also for what changed on a saved or published NHL shots idea, and to retest a tracked rule. Use review-my-week for Track results and query-handigraphs-stats for stat lookups.
+description: Run, test, save or change the member's own Handigraphs player filters (MLB or NHL), and test a rule on past games. Use for tonight's or tomorrow's NHL players or teams picked by their own stats, their team, the opponent or the goalie they face. Also for what changed on a saved or published NHL shots idea, and to retest a tracked rule. Use review-my-week for Track results and query-handigraphs-stats for stat lookups.
 ---
 
 # Research Handigraphs filters
@@ -16,11 +16,13 @@ broader scopes automatically.
 ## Shared business workflow
 
 Use these tools for the member's own filters and for testing a rule on past games: MLB
-`batters` and `starters`, `nhl_skaters` and `nhl_goalies`.
+`batters` and `starters`, `nhl_skaters` and `nhl_goalies`. NHL team filters use
+`hockey-team-stats`, for tonight and tomorrow only.
 
 | The member wants | Use |
 |---|---|
 | Run my filter today | `list_saved_filters`, `get_saved_filter`, then `run_filter` with its ID and revision |
+| Who fits tonight or tomorrow? | One rule, below |
 | Does this rule hold up on past games? | Test a rule, below |
 | Retest a tracked rule | Pass the version's `rule` from `get_tracked_rule` unchanged to `validate_filter`, then test it |
 | What changed since I saved this shot? | Recheck a shots idea, below |
@@ -28,11 +30,34 @@ Use these tools for the member's own filters and for testing a rule on past game
 Ask which one they mean only when two saved items fit. Running or saving a filter never
 starts tracking and never places a bet. No qualifiers today is a valid answer.
 
+## Find who fits tonight
+
+One NHL rule can mix the player's stats with their team, the opponent and the goalie
+they face, then put who is left in order. Build it from `connected_steps` in
+`describe_filter_capabilities`, then make one `run_filter` call, with `day="tomorrow"`
+for tomorrow. It checks the rule and names any field to fix. Don't join separate stat
+lookups.
+
+- Turn words such as "a lot" into a limit and say which: the 10 most of 32 teams, or an
+  amount for a player or goalie.
+- Give how many are left after each step, then the players in the order returned with
+  the numbers behind them. If nobody is left, name the step that emptied the list. A
+  null count means nobody could be checked, not that nobody fits.
+- An expected goalie is not confirmed. A skater with no listed goalie can't pass a limit
+  on that goalie.
+- `hockey-team-stats` finds teams the same way, and can count skaters. A step on
+  `own_skaters:` or `opposing_skaters:` takes `count` to say how many must meet its limit.
+  A team with no lineup listed yet can't pass, so name those teams.
+- Past games and Track take these steps for skaters and goalies too. Both count everyone
+  who fits, so an order never limits them. They can't use a team filter yet. Say so, and
+  never swap in a different rule to make a test work.
+
 ## Test a rule
 
 1. Call `describe_filter_capabilities` for the table. Take column names, units, splits,
    markets, dates and limits from it. A stat you can look up is not always one you can
-   test on past games.
+   test on past games. For steps about a team, the opponent or the goalie, or an average,
+   `nhl_test.available` must be true. If it isn't, give its reason.
 2. Before testing, state the market, side, line, season, dates, minimum sample and how
    many versions you will try. Three is a good default, with at most five attempted
    submissions per comparison, counting errors and cancellations. Keep the settings
@@ -45,6 +70,9 @@ starts tracking and never places a bet. No qualifiers today is a valid answer.
 5. Check `get_filter_research` no faster than every five seconds, then every fifteen
    seconds while nothing changes, or slower if Retry-After says so. Stop after ten
    minutes, give the job ID and offer to resume. Then read it in result mode.
+
+NHL can also answer "how many saves did they average?" with no betting line. Send null
+for both `side` and `line`, and give the average with how many games it covers.
 
 If a submission's outcome is unclear, look in `list_filter_research`, then resend the
 same `operation_id` with the identical request. Never make a new ID just to retry. When
