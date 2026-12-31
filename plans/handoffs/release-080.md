@@ -11,22 +11,32 @@ updates the two filter skills. No tool is new. The package, lockfile, adapter
 version, four plugin manifests, Claude marketplace and Desktop extension move to
 0.8.0, and the catalog is `connected-filters-v1`.
 
+On 2026-12-30 the owner approved adding skater counts to this release, without releasing
+it. A step takes one more optional key, `count`, which only the table `hockey-team-stats`
+uses. The skills and tool text now say that team filters exist. This moved the API version
+it needs from 1.50.0 to 1.53.0, which merged in the app repository the same day (PR 1174)
+and is not in production.
+
 ## Wait for the API first
 
-Do not merge or publish before Stats API 1.50.0 is live in production. Merging
+Do not merge or publish before Stats API 1.53.0 is live in production. Merging
 updates the plugins at once, and their skill would send agents to steps that
 production still refuses. The check is step 2 of
 [the release guide](../../docs/releasing.md).
 
 ## Validation
 
-- The full Node 22 profile passes on Windows: 270 tests, and two macOS-only skips.
+- The full Node 22 profile passes on Windows: 273 tests, and two macOS-only skips.
   The production audit, type check, build, package, distribution and Desktop
   extension checks pass.
 - The built package ran over stdio against the app's PR-08 code on a local
   loopback address, with sandbox data read only and no real key. Three example
   filters matched the API's own answers, paging kept the order, and tomorrow's
   list, wrong stats and wrong days came back in clear words.
+- The same check was repeated on 2026-12-30 for team filters, against the app's merged
+  1.53.0 code. Three filters that count skaters, one of them the API's own example,
+  matched the API's answers for today and tomorrow. A count on a team stat, a
+  skater step without one and a count on `nhl_skaters` were refused.
 - Against the API before 1.50.0, `day` gets a clear message, filters without it
   work as before, and the new steps are refused, never ignored.
 - Eight member questions were asked to two models with only the tool list, no
@@ -36,8 +46,10 @@ production still refuses. The check is step 2 of
 - That test found two snags, both fixed in the API: agents wrote
   `rank_by:player:stats.<stat>`, which is now accepted, and an unpublished list
   for tomorrow now says so and to stop. Before, one agent made 17 calls.
-- The tool list is 33,977 of the 34,000 bytes the test allows. Shorten a
-  description before adding to it.
+- The tool list is 33,996 of the 34,000 bytes the test allows. Six descriptions were
+  shortened to fit `count`. Shorten another before adding to it.
+- The member questions above were not asked again after the wording changed, and no
+  question about teams has been tried with a model.
 
 ## Remaining
 
@@ -62,6 +74,8 @@ production still refuses. The check is step 2 of
 > the numbers behind each one.
 >
 > - It works for tonight and for tomorrow's list, for skaters and goalies.
+> - It finds teams too, and can count skaters: “teams with at least 4 skaters who average
+>   a high-danger chance a game”.
 > - You can save the filter and open it on the website.
 > - Goalies are the listed starters, with their status. An expected goalie can change.
 > - Testing these filters on past games and tracking them isn't available yet.

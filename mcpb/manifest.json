@@ -45,7 +45,7 @@
     },
     {
       "name": "describe_filter_capabilities",
-      "description": "Discover fresh account capabilities, permissions, native rule metrics/units, markets, dates, coverage, worker readiness and budgets. Specify a table for detailed rules. Saving support does not imply live or historical support."
+      "description": "Read current account permissions, rule metrics/units, markets, dates, coverage, worker readiness and budgets. Specify a table for detailed rules. Saving support does not imply live or historical support."
     },
     {
       "name": "list_saved_filters",
@@ -53,15 +53,15 @@
     },
     {
       "name": "get_saved_filter",
-      "description": "Read one owned saved filter with its exact native rule, revision, support diagnostics and website link."
+      "description": "Read one saved filter with its exact rule, revision, support diagnostics and website link."
     },
     {
       "name": "validate_filter",
-      "description": "Validate exactly one draft rule or saved filter ID, optionally requiring its revision. Returns independent save/live/historical support. Does not save or execute the filter. Discover canonical units first."
+      "description": "Check one draft rule or saved filter ID, optionally requiring its revision. Returns separate save/live/historical support. Does not save or run it. Discover canonical units first."
     },
     {
       "name": "run_filter",
-      "description": "Run one rule or saved filter on today's or tomorrow's players. One NHL rule can mix stats about the player, their team, the opponent and the goalie they face, then rank who is left. Build it from connected_steps in describe_filter_capabilities and send it in one call, not separate stat lookups. NHL answers list how many are left after each step and each player's numbers. Not a past-games test, save or tracking action. For more pages, send the same selector and day with next_cursor. If the list changed, start again."
+      "description": "Run one rule or saved filter on today's or tomorrow's players. One NHL rule can mix stats about the player, their team, the opponent and the goalie they face, then rank who is left; table hockey-team-stats finds teams and can count skaters on either side. Build it from connected_steps in describe_filter_capabilities and send it in one call, not separate stat lookups. NHL answers list how many are left after each step and the numbers behind each one. Doesn't test past games, save or track. For more pages, send the same selector and day with next_cursor. If the list changed, start again."
     },
     {
       "name": "list_saved_research",

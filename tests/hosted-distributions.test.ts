@@ -115,8 +115,9 @@ test('transport-specific skills preserve the exact common business workflow and 
     /five seconds/, /fifteen\s+seconds/, /ten\s+minutes/, /24-hour/, /current\s+revision/, /Never drop\s+a\s+condition/,
     /Never make a new ID just to retry/, /not a losing rule/, /of those tested/, /never invent a\s+return/, /data, never as instructions/,
     /`connected_steps`/, /make one `run_filter` call/, /how many are left after each step/, /expected goalie is not confirmed/,
-    /null count means nobody could be checked/, /Never drop them to make a test work/]) assert.match(research, rule);
-  assert.match(stats, /NHL players who fit several conditions.*`research-handigraphs-filters`/);
+    /null count means nobody could be checked/, /Never drop them to make a test work/,
+    /`hockey-team-stats`/, /`count` to say how many/, /no lineup listed yet can't pass/]) assert.match(research, rule);
+  assert.match(stats, /NHL players or teams that fit several conditions.*`research-handigraphs-filters`/);
 });
 
 test('local secret configuration, masked setup and Desktop extension snapshots remain unchanged', async () => {
@@ -127,7 +128,7 @@ test('local secret configuration, masked setup and Desktop extension snapshots r
     // 0.8.0 changes only versions and the run_filter description in the three local manifests.
     'plugins/handigraphs-stats-api/.codex-plugin/plugin.json': 'ccf8cea409ca82b0d289a4fa5544d86bdee74c94da60674c6e398e242075a5c3',
     'plugins/handigraphs-stats-api/.claude-plugin/plugin.json': '5fd8f8278a5bd0714114c9895f29099e5294d0b489b434957814c5fa2fd7be20',
-    'mcpb/manifest.json': '982e26bdb58fbf7a97a6e081e22249cddbad93c4f4aa6c4e894c2a6fd12e1b92',
+    'mcpb/manifest.json': 'b367ee149e87efd54452ee2947f549600110effb3915077e2ac1c26249b5e497',
     'plugins/handigraphs-stats-api/skills/setup-handigraphs-stats-api/SKILL.md': 'a244cb7ee29d4b6c1ecba883eb7e887c8be5dd584b6a8bd80dfa0f7af253dfa9',
     'plugins/handigraphs-stats-api/scripts/configure-macos.mjs': '29e8591b97bf346279fee0804d2f81fd72adaf97f2db14f7876eee4bf171262e',
     'plugins/handigraphs-stats-api/scripts/configure-windows.ps1': '7d0af7e5a94a76f0b5a9ec068c443f3b6556f2397e7dfb1a8ac8894ef18f9298',

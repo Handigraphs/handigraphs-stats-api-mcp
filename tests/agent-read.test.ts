@@ -554,6 +554,45 @@ test("run_filter sends the day and every NHL step as given, and refuses another 
   assert.equal(api.requests.length, before);
 });
 
+const teamRule = { table: "hockey-team-stats", split: "season", criteria: [
+  { column: "stats.shots_on_goal_for_per_game", condition: "gte", value: 28, split: "L10" },
+  { column: "own_goalie:save_pct", condition: "lte", value: 91, split: "season" },
+  { column: "own_skaters:ihdc_per_game", condition: "gte", value: 1, split: "L10", count: { condition: "gte", value: 4 } },
+  { column: "opposing_skaters:ihdc_per_game", condition: "lt", value: 2, split: "L10", count: { condition: "lte", value: 0 } },
+] };
+
+test("a team filter's skater counts are sent as given, and a count that can't be right is refused before any request", async (t) => {
+  const api = await startAgentMockApi(); t.after(() => api.close());
+  const connection = await connect(api.baseUrl); t.after(() => connection.close());
+  for (const name of ["validate_filter", "run_filter"]) {
+    assert.equal((await connection.client.callTool({ name, arguments: { rule: teamRule } })).isError, undefined, name);
+    assert.deepEqual(JSON.parse(api.requests.at(-1)!.body!), { rule: teamRule });
+  }
+  const before = api.requests.length;
+  for (const count of [4, { value: 4 }, { condition: "gte" }, { condition: "gt", value: 4 }, { condition: "gte", value: 19 },
+    { condition: "gte", value: -1 }, { condition: "gte", value: 1.5 }, { condition: "gte", value: "4" }, { condition: "gte", value: 4, of: 18 }]) {
+    const refused = await connection.client.callTool({ name: "run_filter", arguments: { rule: { ...teamRule, criteria: [{ ...teamRule.criteria[2], count }] } } });
+    assert.equal(refused.isError, true, JSON.stringify(count));
+    assert.match(JSON.stringify(refused), /count/);
+  }
+  assert.equal(api.requests.length, before);
+});
+
+test("a server without team filters is never sent one", async (t) => {
+  const descriptor = agentDescriptor();
+  const api = await startAgentMockApi((request, response) => {
+    if (request.url !== "/api/v1") return false;
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(JSON.stringify({ sports: [{ id: "nhl" }], agent: { ...descriptor, tables: (descriptor.tables as string[]).filter((table) => table !== "hockey-team-stats") } }));
+    return true;
+  }); t.after(() => api.close());
+  const connection = await connect(api.baseUrl); t.after(() => connection.close());
+  const refused = await connection.client.callTool({ name: "run_filter", arguments: { rule: teamRule } });
+  assert.equal(refused.isError, true);
+  assert.match(JSON.stringify(refused), /Choose a table advertised by describe_filter_capabilities/);
+  assert.equal(api.requests.some((request) => request.path === "/api/v1/filters/run"), false);
+});
+
 test("a server from before day says to leave it out, and every other refusal keeps its own words", async (t) => {
   const unnamed = { code: "invalid_filter_request", detail: "Check the filter contract and retry only after correcting the request." };
   const named = { ...unnamed, field_errors: { criteria: [{ field: "criteria[0].value", message: "Use a number." }] } };

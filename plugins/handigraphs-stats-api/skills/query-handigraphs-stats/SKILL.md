@@ -26,7 +26,7 @@ Answer stat questions and game facts. Everything here is read only.
 | Team market screens or prop leads | `tonights-leads` skill |
 | One team bet, player prop or price comparison | `check-this-bet` skill |
 | Their Track results | `review-my-week` skill |
-| NHL players who fit several conditions, saved filters, tests, bookmarked or published shots | `research-handigraphs-filters` skill |
+| NHL players or teams that fit several conditions, saved filters, tests, bookmarked or published shots | `research-handigraphs-filters` skill |
 | A stat, ranking or team comparison | `query_stats` |
 | Stored game odds only | `get_game_odds` |
 | Tonight's starting goalies | `get_goalie_status` |

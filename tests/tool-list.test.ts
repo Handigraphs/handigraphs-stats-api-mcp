@@ -47,6 +47,7 @@ test("an agent without the plugin skills is told to answer a leads question with
   assert.match(description("get_game_odds"), /not to check prop leads/);
   assert.match(description("run_filter"), /Build it from connected_steps in describe_filter_capabilities/);
   assert.match(description("run_filter"), /in one call, not separate stat lookups/);
+  assert.match(description("run_filter"), /table hockey-team-stats finds teams .* count skaters/);
 });
 
 test("a stats question with a made-up input is refused by name instead of returning other players", async t => {

@@ -382,11 +382,15 @@ and the goalie they face. The rules and answers pass through unchanged, so all m
 stays in the API. It needs API contract 1.50.0, whose filter capabilities include
 `rule.connected_steps`. An API from before that refuses `day` with
 `invalid_filter_request` and no field name. The tool then says to leave `day` out.
+Team filters use the table `hockey-team-stats` and need contract 1.53.0. A step that counts
+skaters has a `count` of `{condition, value}`. An API from before that doesn't advertise the
+table, so the tool refuses it without a request.
 
 For acceptance, run a skater rule on both transports with a step about the opponent, one
 about the goalie they face and a ranking. Compare the players, their order and the count
 after each step with the website's filter panel for the same rule. Then ask for tomorrow,
 follow `next_cursor` once, and send a stat that doesn't exist to see the allowed names
-come back. Mock checks do not establish client or production acceptance. This runtime
+come back. Run one team filter with a skater count too, and compare its teams and counts
+with Team Stats. Mock checks do not establish client or production acceptance. This runtime
 requires a new owner acceptance and normal production approval. The local package,
 Desktop bundle and plugin updates have their own release steps.

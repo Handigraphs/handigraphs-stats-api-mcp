@@ -100,6 +100,18 @@ test("all four native targets pass exact declared settings without translating m
   }
 });
 
+test("saving or replacing a team filter keeps its skater count", async (t) => {
+  const api = await startActionMockApi(); t.after(() => api.close());
+  const { client, close } = await connect(api.baseUrl); t.after(close);
+  const team = { table: "hockey-team-stats", split: "season", criteria: [
+    { column: "own_skaters:ihdc_per_game", condition: "gte", value: 1, split: "L10", count: { condition: "gte", value: 4 } }] };
+  for (const [name, args] of [["save_filter", { operation_id, name: "Deep lineups", rule: team }],
+    ["update_saved_filter", { filter_id: 42, revision: 7, name: "Deep lineups", rule: team }]] as const) {
+    assert.equal((await client.callTool({ name, arguments: args })).isError, undefined, name);
+    assert.deepEqual(JSON.parse(api.requests.filter((request) => request.body).at(-1)!.body!).rule, team, name);
+  }
+});
+
 test("strict schemas reject missing intent-independent safety fields, ambiguous selectors and invalid windows before protected calls", async (t) => {
   const api = await startActionMockApi(); t.after(() => api.close());
   const { client, close } = await connect(api.baseUrl); t.after(close);

@@ -74,6 +74,18 @@ whether each one is confirmed. A saved filter can hold these steps. Past-game te
 Track refuse steps about a team, the opponent or the goalie. This needs Stats API 1.50.0
 or later. An older API refuses `day` and these steps.
 
+The table `hockey-team-stats` finds teams instead. Its steps can also count skaters on the
+team (`own_skaters:`) or the team they face (`opposing_skaters:`). This one means at least
+4 of the 18 skaters in the listed lineup have one high-danger chance a game or more:
+
+```json
+{ "column": "own_skaters:ihdc_per_game", "condition": "gte", "value": 1, "split": "L10",
+  "count": { "condition": "gte", "value": 4 } }
+```
+
+A team with no lineup listed yet can't pass, and the answer names it. Past-game tests and
+Track refuse team filters. These need Stats API 1.53.0 or later.
+
 ### Research NHL team markets
 
 Use `get_team_market_research` for full-game moneylines, signed puck lines,

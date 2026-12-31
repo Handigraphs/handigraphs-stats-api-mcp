@@ -1,6 +1,6 @@
 ---
 name: research-handigraphs-filters
-description: Run, test, save or change the member's own Handigraphs player filters (MLB or NHL), and test a rule on past games. Use for tonight's or tomorrow's NHL players picked by their own stats, their team, the opponent or the goalie they face. Also for what changed on a saved or published NHL shots idea, and to retest a tracked rule. Use review-my-week for Track results and query-handigraphs-stats for stat lookups.
+description: Run, test, save or change the member's own Handigraphs player filters (MLB or NHL), and test a rule on past games. Use for tonight's or tomorrow's NHL players or teams picked by their own stats, their team, the opponent or the goalie they face. Also for what changed on a saved or published NHL shots idea, and to retest a tracked rule. Use review-my-week for Track results and query-handigraphs-stats for stat lookups.
 ---
 
 # Research Handigraphs filters
@@ -16,7 +16,8 @@ itself permissions.
 ## Shared business workflow
 
 Use these tools for the member's own filters and for testing a rule on past games: MLB
-`batters` and `starters`, `nhl_skaters` and `nhl_goalies`.
+`batters` and `starters`, `nhl_skaters` and `nhl_goalies`. NHL team filters use
+`hockey-team-stats`, for tonight and tomorrow only.
 
 | The member wants | Use |
 |---|---|
@@ -44,8 +45,11 @@ lookups.
   null count means nobody could be checked, not that nobody fits.
 - An expected goalie is not confirmed. A skater with no listed goalie can't pass a limit
   on that goalie.
-- Past games and Track can't use steps about a team, the opponent or the goalie they
-  face yet. Say so. Never drop them to make a test work.
+- `hockey-team-stats` finds teams the same way, and can count skaters. A step on
+  `own_skaters:` or `opposing_skaters:` takes `count` to say how many must meet its limit.
+  A team with no lineup listed yet can't pass, so name those teams.
+- Past games and Track can't use a team filter, or steps about a team, the opponent or
+  the goalie they face, yet. Say so. Never drop them to make a test work.
 
 ## Test a rule
 
