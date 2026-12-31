@@ -386,11 +386,16 @@ Team filters use the table `hockey-team-stats` and need contract 1.53.0. A step 
 skaters has a `count` of `{condition, value}`. An API from before that doesn't advertise the
 table, so the tool refuses it without a request.
 
+`start_filter_research` takes null for both `side` and `line` to test an NHL average, which
+needs contract 1.51.0. One null alone, or an MLB test without a line, is refused without a
+request. Past-game tests refuse team filters, and the answer carries the API's reason.
+
 For acceptance, run a skater rule on both transports with a step about the opponent, one
 about the goalie they face and a ranking. Compare the players, their order and the count
 after each step with the website's filter panel for the same rule. Then ask for tomorrow,
 follow `next_cursor` once, and send a stat that doesn't exist to see the allowed names
 come back. Run one team filter with a skater count too, and compare its teams and counts
-with Team Stats. Mock checks do not establish client or production acceptance. This runtime
+with Team Stats. Test the skater rule on one week of past games with a line, then again with
+null for both `side` and `line`. Mock checks do not establish client or production acceptance. This runtime
 requires a new owner acceptance and normal production approval. The local package,
 Desktop bundle and plugin updates have their own release steps.

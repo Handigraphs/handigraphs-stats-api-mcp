@@ -17,6 +17,16 @@ uses. The skills and tool text now say that team filters exist. This moved the A
 it needs from 1.50.0 to 1.53.0, which merged in the app repository the same day (PR 1174)
 and is not in production.
 
+On 2026-12-31 the owner approved two more fixes for this release, again without releasing it:
+
+- The changelog, README, both filter skills and the notes below said past-game tests and
+  Track refuse steps about a team, the opponent or the goalie. That stopped being true with
+  API 1.51.0 (tests) and 1.52.0 (Track). Only team filters are still refused.
+- `start_filter_research` and saved ideas take null for both `side` and `line`, for an NHL
+  average with no betting line. One null alone, or an MLB test without a line, is refused
+  before any request. Saved ideas also take the `nhl_test_version` the API adds to them, so
+  an agent can edit one it read. Testing a team filter now returns the API's reason.
+
 ## Wait for the API first
 
 Do not merge or publish before Stats API 1.53.0 is live in production. Merging
@@ -26,7 +36,7 @@ production still refuses. The check is step 2 of
 
 ## Validation
 
-- The full Node 22 profile passes on Windows: 273 tests, and two macOS-only skips.
+- The full Node 22 profile passes on Windows (2026-12-31): 275 tests, and two macOS-only skips.
   The production audit, type check, build, package, distribution and Desktop
   extension checks pass.
 - The built package ran over stdio against the app's PR-08 code on a local
@@ -37,6 +47,10 @@ production still refuses. The check is step 2 of
   1.53.0 code. Three filters that count skaters, one of them the API's own example,
   matched the API's answers for today and tomorrow. A count on a team stat, a
   skater step without one and a count on `nhl_skaters` were refused.
+- The average test and saved idea this package sends were put through the app's own code
+  (`prepare` and `idea_payload`, branch `codex/agent-capability-size`). Both were accepted,
+  and the package took the stored idea back. No average has been run through a server with
+  this package yet.
 - Against the API before 1.50.0, `day` gets a clear message, filters without it
   work as before, and the new steps are refused, never ignored.
 - Eight member questions were asked to two models with only the tool list, no
@@ -46,8 +60,9 @@ production still refuses. The check is step 2 of
 - That test found two snags, both fixed in the API: agents wrote
   `rank_by:player:stats.<stat>`, which is now accepted, and an unpublished list
   for tomorrow now says so and to stop. Before, one agent made 17 calls.
-- The tool list is 33,996 of the 34,000 bytes the test allows. Six descriptions were
-  shortened to fit `count`. Shorten another before adding to it.
+- The tool list is 33,999 of the 34,000 bytes the test allows. Six descriptions were
+  shortened to fit `count`, and `start_filter_research` to fit averages. Shorten another
+  before adding to it.
 - The member questions above were not asked again after the wording changed, and no
   question about teams has been tried with a model.
 
@@ -62,7 +77,8 @@ production still refuses. The check is step 2 of
    is under "NHL matchup filters" in [hosted operations](../../docs/hosted-operations.md).
 5. Afterwards, update the published version in the app repository:
    `MCP_PACKAGE_VERSION` in `web/backend/services/stats_api_openapi.py`,
-   `AGENTS.md`, `CLAUDE.md` and `.agents/skills/stats-api/SKILL.md`.
+   `AGENTS.md`, `CLAUDE.md` and `.agents/skills/stats-api/SKILL.md`. In the first file,
+   also remove "MCP 0.7.0 requires a line and side" from `availability`, with its test.
 
 ## Draft release notes
 
@@ -78,7 +94,9 @@ production still refuses. The check is step 2 of
 >   a high-danger chance a game”.
 > - You can save the filter and open it on the website.
 > - Goalies are the listed starters, with their status. An expected goalie can change.
-> - Testing these filters on past games and tracking them isn't available yet.
+> - Test skater and goalie filters on past games, with a betting line or for a plain
+>   average: “how many saves did goalies average against teams that shoot a lot?”
+> - Team filters can't be tested on past games or tracked yet.
 >
 > Hosted connection: update the plugin, then start a new conversation. Local connection:
 > update to 0.8.0. Claude Desktop: install the 0.8.0 extension below.

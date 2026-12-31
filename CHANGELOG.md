@@ -11,8 +11,11 @@
   either team, such as at least 4 with one high-danger chance a game.
 - `describe_filter_capabilities` lists the new steps under `connected_steps`, with the
   stats and splits for each and a working example.
-- Past-game tests and Track refuse team filters, and steps about a team, the opponent or
-  the goalie, for now.
+- Past-game tests and Track take steps about a team, the opponent and the goalie, for
+  skaters and goalies. They refuse team filters for now.
+- `start_filter_research` can test an NHL average with no betting line, such as how many
+  saves goalies made. Send null for both `side` and `line`. Saved ideas keep it.
+- Testing a team filter now gives the API's reason, not advice about `game_type`.
 - Update the Codex or Claude Code plugin for the new part of the
   `research-handigraphs-filters` skill. Refresh the tool list if `run_filter` has no `day`.
   Claude Desktop users can install the 0.8.0 extension from this release.

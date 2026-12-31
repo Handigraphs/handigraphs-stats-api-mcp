@@ -9,8 +9,8 @@ const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const text = (max: number) => z.string().trim().min(1).max(max);
 const operationId = uuid().describe("One new UUID per intended save or test. Keep it with the exact request and reuse both if the outcome is unclear; never make a new ID just to retry.");
 const date = isoDate();
-const side = z.enum(["over", "under"]);
-const line = z.number().finite().min(0).max(1000);
+const side = z.enum(["over", "under"]).nullable();
+const line = z.number().finite().min(0).max(1000).nullable();
 const minimumSample = z.number().int().min(10).max(200);
 const gameType = z.literal(2);
 
@@ -25,9 +25,10 @@ export const researchDefinitionSchema = z.object({
       custom: z.object({ startDate: date, endDate: date }).strict().optional(),
     }).strict(),
     market: text(100), side, line, min_sample: minimumSample,
+    nhl_test_version: z.literal(2).optional(), // The API adds this to saved ideas, so an edit sends it back.
     prompt: z.string().max(500).optional(), filter_name: z.string().max(100).optional(), rule_sentence: z.string().max(2000).optional(),
   }).strict(),
-}).strict().describe("Saved Angles settings, not a result archive. Include the exact selected native rule, explicit completed dates, season, market, side, line and sample threshold. NHL requires game_type 2.");
+}).strict().describe("Saved Angles settings, not a result archive. Include the exact selected native rule, explicit completed dates, season, market, side, line and sample threshold. NHL requires game_type 2, and takes null side and line for an average.");
 
 const schemas = {
   save_filter: z.object({ operation_id: operationId, name: text(100), rule: filterRuleSchema,
@@ -61,7 +62,7 @@ const descriptions: Record<AgentActionTool, string> = {
   save_filter: "Save a new owned filter only when the user explicitly requests a save/create. Optionally save an Angles idea with the identical rule and exact test settings atomically. Required operation_id prevents duplicate creates on retries. Return actual IDs/links and report expiry; never claim a missing paired idea was saved. Requires filters:write; permissions do not replace user intent.",
   update_saved_filter: "Replace an existing owned filter only after explicit user confirmation. Read it first and supply its current revision; conflicting edits fail without overwrite. A tracked filter cannot be replaced: offer a new copy, never create one silently. Does not modify tracking. Requires filters:write.",
   update_saved_research: "Replace an owned Angles idea's name/settings only after explicit user confirmation, using its current revision. Does not change the linked filter or archive an expired report. Reload after a conflict; never silently overwrite. Requires filters:write.",
-  start_filter_research: "Submit one bounded historical frequency/outcome job for exactly one native rule or saved filter ID plus revision. Discover capabilities, units, coverage, completed dates, markets and worker readiness first. State comparison settings and attempt budget. Preserve operation_id on ambiguous submission. Never shorten dates, chunk limits or substitute live stats. Returns job ID/polling guidance; does not poll, save a filter or start tracking. Requires research:run.",
+  start_filter_research: "Test one rule, or one saved filter ID plus revision, on past games. Read describe_filter_capabilities first for units, coverage, dates, markets and readiness. State comparison settings and attempt budget. For an NHL average with no betting line, send null for both side and line. Never shorten dates, chunk limits or substitute live stats. Returns a job ID; does not poll, save or track. Requires research:run.",
   list_filter_research: "Read recent owned API research jobs to resume interrupted work or resolve an ambiguous submission. Does not enqueue work or reset a budget; retain exact request association.",
   get_filter_research: "Read one owned research job's status or result, including frozen inputs, independent frequency/outcome stages, partial failures and report expiry. Respect Retry-After and polling guidance: at least 5 seconds, 15 on unchanged work, stop foreground polling after 10 minutes and retain job ID. Expiry is not an empty result. Does not resubmit or poll automatically.",
   cancel_filter_research: "Request idempotent cancellation of an owned API research job when the user asks to stop it or an agreed research stop condition applies. Return the actual state; cancel_requested is not cancelled. Does not delete completed results or refund an attempt. Requires research:run.",
@@ -90,6 +91,14 @@ function checkDates(start: string, end: string, maxDays?: number): void {
   }
 }
 
+// Team filters are NHL too. The API says why past games can't use them.
+const isNhl = (table: string) => table.startsWith("nhl_") || table === "hockey-team-stats";
+
+function checkGrade(nhl: boolean, grade: { side: string | null; line: number | null }): void {
+  if ((grade.side === null) !== (grade.line === null)) throw new ToolInputError("Send both side and line, or null for both to get an NHL average.");
+  if (grade.side === null && !nhl) throw new ToolInputError("MLB tests need a side and a line. Only NHL can test an average.");
+}
+
 function checkDefinition(definition: z.infer<typeof researchDefinitionSchema>): void {
   const { window, table, game_type } = definition.config;
   const start = window.start_date ?? window.custom?.startDate;
@@ -99,7 +108,8 @@ function checkDefinition(definition: z.infer<typeof researchDefinitionSchema>): 
     throw new ToolInputError("Saved ideas require explicit, nonconflicting test dates.");
   }
   checkDates(start, end);
-  if (table.startsWith("nhl_") && game_type !== 2 && game_type !== "2") throw new ToolInputError("NHL saved ideas require game_type 2.");
+  if (isNhl(table) && game_type !== 2 && game_type !== "2") throw new ToolInputError("NHL saved ideas require game_type 2.");
+  checkGrade(isNhl(table), definition.config);
 }
 
 export class AgentActionClient {
@@ -143,9 +153,10 @@ export class AgentActionClient {
           throw new ToolInputError("Supply exactly one rule or filter_id plus revision.");
         }
         if ((body.phase !== undefined) === (body.game_type !== undefined)
-            || (body.rule && body.rule.table.startsWith("nhl_") !== (body.game_type !== undefined))) {
+            || (body.rule && isNhl(body.rule.table) !== (body.game_type !== undefined))) {
           throw new ToolInputError("Use game_type 2 for NHL, or phase for MLB; never both.");
         }
+        checkGrade(body.game_type !== undefined, body);
         checkDates(body.start_date, body.end_date, 366);
         if (Buffer.byteLength(JSON.stringify(body), "utf8") > 32768) throw new ToolInputError("Research request exceeds the 32 KiB limit.");
         return this.call("jobs_submit", { method: "POST", protectedData: true, body, idempotencyKey: operation_id });

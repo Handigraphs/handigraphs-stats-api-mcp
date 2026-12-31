@@ -70,9 +70,14 @@ allows a lot of them, weakest goalie first”:
 The second line means one of the 10 teams that allow the most. For the forms a step can
 take, with the stats and splits for each, read `connected_steps` in
 `describe_filter_capabilities`. Goalies are the listed starters, and the answer says
-whether each one is confirmed. A saved filter can hold these steps. Past-game tests and
-Track refuse steps about a team, the opponent or the goalie. This needs Stats API 1.50.0
-or later. An older API refuses `day` and these steps.
+whether each one is confirmed. A saved filter can hold these steps. This needs Stats API
+1.50.0 or later. An older API refuses `day` and these steps.
+
+Past-game tests take the same steps from Stats API 1.51.0, and Track from 1.52.0. Both
+count everyone who fits, so an order never limits them. Check `nhl_test.available` in
+`describe_filter_capabilities` before a test. For an NHL average with no betting line,
+such as how many saves goalies made, send `"side": null, "line": null` to
+`start_filter_research`.
 
 The table `hockey-team-stats` finds teams instead. Its steps can also count skaters on the
 team (`own_skaters:`) or the team they face (`opposing_skaters:`). This one means at least

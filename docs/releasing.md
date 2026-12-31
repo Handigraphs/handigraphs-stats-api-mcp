@@ -11,8 +11,10 @@ Desktop MCPB, and attaches it. Merging source does not publish a package.
 2. Confirm production serves Stats API 1.53.0 or later. In
    `describe_filter_capabilities` for `nhl_skaters`, `limits.live.date` must be
    `today_or_tomorrow_eastern` and `rule.connected_steps` must be present. For
-   `hockey-team-stats`, `rule.connected_steps.count` must be present. Without
-   them, members who update would be told about steps the API refuses.
+   `hockey-team-stats`, `rule.connected_steps.count` must be present. For
+   `nhl_skaters`, `nhl_test.available` must be true, which needs the full-season
+   Test setting in production. Without them, members who update would be told
+   about steps the API refuses.
 3. This release changes `src/`, so the next hosted production deployment requires
    fresh runtime acceptance. Follow the [hosted release gates](hosted-operations.md).
 4. Align the package, lockfile, adapter, MCPB, four plugin manifests and both

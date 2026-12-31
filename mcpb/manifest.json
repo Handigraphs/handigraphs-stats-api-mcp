@@ -137,7 +137,7 @@
     },
     {
       "name": "start_filter_research",
-      "description": "Submit one bounded historical frequency/outcome job for exactly one native rule or saved filter ID plus revision. Discover capabilities, units, coverage, completed dates, markets and worker readiness first. State comparison settings and attempt budget. Preserve operation_id on ambiguous submission. Never shorten dates, chunk limits or substitute live stats. Returns job ID/polling guidance; does not poll, save a filter or start tracking. Requires research:run."
+      "description": "Test one rule, or one saved filter ID plus revision, on past games. Read describe_filter_capabilities first for units, coverage, dates, markets and readiness. State comparison settings and attempt budget. For an NHL average with no betting line, send null for both side and line. Never shorten dates, chunk limits or substitute live stats. Returns a job ID; does not poll, save or track. Requires research:run."
     },
     {
       "name": "list_filter_research",

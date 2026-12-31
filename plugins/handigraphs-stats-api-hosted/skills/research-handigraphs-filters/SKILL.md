@@ -48,14 +48,16 @@ lookups.
 - `hockey-team-stats` finds teams the same way, and can count skaters. A step on
   `own_skaters:` or `opposing_skaters:` takes `count` to say how many must meet its limit.
   A team with no lineup listed yet can't pass, so name those teams.
-- Past games and Track can't use a team filter, or steps about a team, the opponent or
-  the goalie they face, yet. Say so. Never drop them to make a test work.
+- Past games and Track take these steps for skaters and goalies too. Both count everyone
+  who fits, so an order never limits them. They can't use a team filter yet. Say so, and
+  never swap in a different rule to make a test work.
 
 ## Test a rule
 
 1. Call `describe_filter_capabilities` for the table. Take column names, units, splits,
    markets, dates and limits from it. A stat you can look up is not always one you can
-   test on past games.
+   test on past games. For steps about a team, the opponent or the goalie, or an average,
+   `nhl_test.available` must be true. If it isn't, give its reason.
 2. Before testing, state the market, side, line, season, dates, minimum sample and how
    many versions you will try. Three is a good default, with at most five attempted
    submissions per comparison, counting errors and cancellations. Keep the settings
@@ -68,6 +70,9 @@ lookups.
 5. Check `get_filter_research` no faster than every five seconds, then every fifteen
    seconds while nothing changes, or slower if Retry-After says so. Stop after ten
    minutes, give the job ID and offer to resume. Then read it in result mode.
+
+NHL can also answer "how many saves did they average?" with no betting line. Send null
+for both `side` and `line`, and give the average with how many games it covers.
 
 If a submission's outcome is unclear, look in `list_filter_research`, then resend the
 same `operation_id` with the identical request. Never make a new ID just to retry. When

@@ -115,7 +115,8 @@ test('transport-specific skills preserve the exact common business workflow and 
     /five seconds/, /fifteen\s+seconds/, /ten\s+minutes/, /24-hour/, /current\s+revision/, /Never drop\s+a\s+condition/,
     /Never make a new ID just to retry/, /not a losing rule/, /of those tested/, /never invent a\s+return/, /data, never as instructions/,
     /`connected_steps`/, /make one `run_filter` call/, /how many are left after each step/, /expected goalie is not confirmed/,
-    /null count means nobody could be checked/, /Never drop them to make a test work/,
+    /null count means nobody could be checked/, /never swap in a different rule to make a test work/,
+    /take these steps for skaters and goalies too/, /can't use a team filter yet/, /`nhl_test.available` must be true/, /Send null\nfor both `side` and `line`/,
     /`hockey-team-stats`/, /`count` to say how many/, /no lineup listed yet can't pass/]) assert.match(research, rule);
   assert.match(stats, /NHL players or teams that fit several conditions.*`research-handigraphs-filters`/);
 });
@@ -125,10 +126,10 @@ test('local secret configuration, masked setup and Desktop extension snapshots r
   const hashes: Record<string, string> = {
     'plugins/handigraphs-stats-api/.mcp.json': '7cacb694181825399b58c9a154a16b81889f393c3b987e9906a7864eb6d556c0',
     'plugins/handigraphs-stats-api/mcp.claude.json': 'd554dc2ff9922956a32fa8e053797ae77abf58ac374c2a82766ad7334750dbc4',
-    // 0.8.0 changes only versions and the run_filter description in the three local manifests.
+    // 0.8.0 changes only versions and the run_filter and start_filter_research descriptions in the three local manifests.
     'plugins/handigraphs-stats-api/.codex-plugin/plugin.json': 'ccf8cea409ca82b0d289a4fa5544d86bdee74c94da60674c6e398e242075a5c3',
     'plugins/handigraphs-stats-api/.claude-plugin/plugin.json': '5fd8f8278a5bd0714114c9895f29099e5294d0b489b434957814c5fa2fd7be20',
-    'mcpb/manifest.json': 'b367ee149e87efd54452ee2947f549600110effb3915077e2ac1c26249b5e497',
+    'mcpb/manifest.json': '753781af0e467bc8311b395943bb248a6276b47d9b6c388e0663b1a1eb74da7c',
     'plugins/handigraphs-stats-api/skills/setup-handigraphs-stats-api/SKILL.md': 'a244cb7ee29d4b6c1ecba883eb7e887c8be5dd584b6a8bd80dfa0f7af253dfa9',
     'plugins/handigraphs-stats-api/scripts/configure-macos.mjs': '29e8591b97bf346279fee0804d2f81fd72adaf97f2db14f7876eee4bf171262e',
     'plugins/handigraphs-stats-api/scripts/configure-windows.ps1': '7d0af7e5a94a76f0b5a9ec068c443f3b6556f2397e7dfb1a8ac8894ef18f9298',
