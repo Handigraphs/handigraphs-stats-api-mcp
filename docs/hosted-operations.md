@@ -15,8 +15,11 @@ observed and passed on app `3dd38c34` / MCP `a2909a6e` (validated record sha256
 only by a stray gitlink on app main, removed in `b38cc79e` with no runtime change.
 The owner (cjbuskey) chose a recorded sign-off over another campaign. That record
 is preserved verbatim in [the historical acceptance](owner-acceptance-2026-10-24.json).
-The current [NHL team market acceptance](nhl-team-market-acceptance.md) covers
-API 1.44.0 and catalog `team-markets-v1`. The [lighter tools and fewer calls
+The current [NHL matchup filter acceptance](nhl-matchup-filter-acceptance.md)
+covers API 1.54.0 and catalog `connected-filters-v1`. The previous
+[NHL team market acceptance](nhl-team-market-acceptance.md) is preserved
+in [its dated record](owner-acceptance-2026-12-25-team-markets.json).
+The [lighter tools and fewer calls
 acceptance](fewer-calls-acceptance.md) is preserved in [its dated record](owner-acceptance-2026-12-22-fewer-calls.json).
 The [Track reads acceptance](track-reads-acceptance.md)
 is preserved in [its dated record](owner-acceptance-2026-12-22-track-reads.json). The [NHL Recheck acceptance](nhl-recheck-acceptance.md)
